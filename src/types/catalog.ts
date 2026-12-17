@@ -1,7 +1,8 @@
 export type LayerType = 'Raw' | 'Clean';
-export type ConnectorGroup = 'HubSpot' | 'ClickUp';
+export type ConnectorGroup = 'HubSpot' | 'Shopify' | 'Stripe' | 'ClickUp';
 export type PiiLevel = 'Sem PII' | 'PII' | 'PII sensível' | 'Mascarar';
 export type ReviewStatus = 'pending' | 'accepted' | 'edited' | 'rejected';
+export type FieldRole = 'pk' | 'fk' | 'status' | 'pii' | 'attribute';
 
 export interface MetaItem {
   v: string;
@@ -21,6 +22,9 @@ export interface FieldItem {
   pending: boolean;
   status: ReviewStatus;
   pii: PiiLevel;
+  role?: FieldRole;
+  relationTarget?: string;
+  roleNote?: string;
 }
 
 export interface TableItem {
@@ -38,6 +42,8 @@ export interface TableItem {
   draft?: boolean;
   cursor?: string;
   cursorDraft?: string;
+  aiPrepared?: boolean;
+  aiPreparedAt?: string;
 }
 
 export interface AccessRule {

@@ -5,16 +5,22 @@ import {
   ArrowRight,
   Check,
   Database,
+  KeyRound,
+  Link2,
   Pencil,
   Play,
   ShieldAlert,
   Sparkles,
+  Tag,
   X,
 } from 'lucide-react';
 import {
   computeFieldEvidence,
   fmtNumber,
   getFieldAiReason,
+  getFieldRoleInfo,
+  isEmailFieldName,
+  isPiiLevel,
   PII_OPTIONS,
 } from '../data/catalogSeed';
 import { PiiLevel, TableItem } from '../types/catalog';
@@ -62,6 +68,7 @@ export const ColumnDetailPanel: React.FC<ColumnDetailPanelProps> = ({
 
   if (!field || !evidence) return null;
 
+  const roleInfo = getFieldRoleInfo(table, field, colIndex);
   const nextPendingIndex = table.fields.findIndex((f, i) => i > colIndex && f.pending);
   const firstPendingIndex = table.fields.findIndex((f, i) => i !== colIndex && f.pending);
   const targetPending = nextPendingIndex >= 0 ? nextPendingIndex : firstPendingIndex;
@@ -70,6 +77,8 @@ export const ColumnDetailPanel: React.FC<ColumnDetailPanelProps> = ({
     `${val.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
   const colContextActive = table.on && field.on;
+  const isExposedPii = !isPrimaryKey && colContextActive && isPiiLevel(field.pii);
+  const isEmailCol = isEmailFieldName(field.name);
 
   return (
     <aside
@@ -128,8 +137,48 @@ export const ColumnDetailPanel: React.FC<ColumnDetailPanelProps> = ({
           </div>
         )}
 
+        {/* Field Role & Join Relationship */}
+        <section className="space-y-2">
+          <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
+            Papel do campo e relacionamento
+          </div>
+          <div
+            className={`rounded-lg border p-3.5 space-y-2 ${
+              roleInfo.role === 'pk' || roleInfo.role === 'fk'
+                ? 'border-[var(--brand-border)] bg-[var(--brand-subtle)]/55'
+                : roleInfo.role === 'status' || roleInfo.role === 'pii'
+                ? 'border-[var(--warning-border)]/80 bg-[var(--warning-subtle)]/40'
+                : 'border-[var(--border-default)] bg-[var(--bg-canvas)]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
+                {roleInfo.role === 'pk' ? (
+                  <KeyRound size={13} className="text-[var(--brand)] shrink-0" />
+                ) : roleInfo.role === 'fk' ? (
+                  <Link2 size={13} className="text-[var(--brand)] shrink-0" />
+                ) : roleInfo.role === 'pii' ? (
+                  <ShieldAlert size={13} className="text-[var(--warning)] shrink-0" />
+                ) : (
+                  <Tag size={13} className="text-[var(--text-secondary)] shrink-0" />
+                )}
+                <span>{roleInfo.label}</span>
+              </span>
+
+              {roleInfo.relationTarget && (
+                <code className="font-mono-code text-[11.5px] px-2 py-0.5 rounded bg-white border border-[var(--brand-border)] text-[var(--brand)] font-semibold">
+                  → {roleInfo.relationTarget}
+                </code>
+              )}
+            </div>
+            <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
+              {roleInfo.note}
+            </p>
+          </div>
+        </section>
+
         {/* Description & AI Review Block */}
-        <section className="space-y-2.5">
+        <section className="space-y-2.5 pt-4 border-t border-[var(--border-default)]">
           <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
             Descrição da coluna
           </div>
@@ -231,9 +280,32 @@ export const ColumnDetailPanel: React.FC<ColumnDetailPanelProps> = ({
               onClick={onGoGovernance}
               className="text-[12px] font-medium text-[var(--brand)] hover:underline shrink-0"
             >
-              Governança completa →
+              Conferência para IA →
             </button>
           </div>
+
+          {isExposedPii && (
+            <div
+              role="alert"
+              className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-3 space-y-2"
+            >
+              <div className="flex items-start gap-2 text-[12px] text-[var(--danger)] font-semibold">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span>
+                  {isEmailCol
+                    ? `Atenção: "${field.name}" está classificada como PII, mas continua ativa no contexto da IA.`
+                    : `Coluna PII "${field.name}" ativa no contexto da IA.`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onToggleColContext(colIndex)}
+                className="h-7 px-2.5 rounded-md bg-white border border-[var(--danger-border)] text-[var(--danger)] text-[11.5px] font-semibold hover:bg-red-50"
+              >
+                Remover {field.name} do contexto
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
             <div className="space-y-1.5">
@@ -289,6 +361,9 @@ export const ColumnDetailPanel: React.FC<ColumnDetailPanelProps> = ({
               </div>
             </div>
           </div>
+          <p className="text-[11.5px] text-[var(--text-secondary)]">
+            Classificação PII, Contexto para IA e Permissões de leitura humana são controles independentes.
+          </p>
         </section>
 
         {/* Observed Data Evidence */}

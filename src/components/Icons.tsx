@@ -67,10 +67,58 @@ export const HubSpotLogo: React.FC<{ size?: number }> = ({ size = 16 }) => (
   </svg>
 );
 
+export const ShopifyLogo: React.FC<{ size?: number }> = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="#1e7e4f"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="shrink-0"
+  >
+    <path d="M3 5.5h10l-.8 8H3.8L3 5.5Z" />
+    <path d="M5.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" />
+  </svg>
+);
+
+export const StripeLogo: React.FC<{ size?: number }> = ({ size = 16 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="#303ad4"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className="shrink-0"
+  >
+    <rect x="2" y="3.5" width="12" height="9" rx="1.8" />
+    <path d="M2 6.8h12" />
+    <path d="M5 10h3" />
+  </svg>
+);
+
 export const BrandIcon: React.FC<{ group: ConnectorGroup; size?: number }> = ({
   group,
   size = 16,
-}) => (group === 'ClickUp' ? <ClickUpLogo size={size} /> : <HubSpotLogo size={size} />);
+}) => {
+  switch (group) {
+    case 'ClickUp':
+      return <ClickUpLogo size={size} />;
+    case 'Shopify':
+      return <ShopifyLogo size={size} />;
+    case 'Stripe':
+      return <StripeLogo size={size} />;
+    default:
+      return <HubSpotLogo size={size} />;
+  }
+};
 
 export const NavIcon: React.FC<{ name: string; size?: number }> = ({ name, size = 20 }) => {
   switch (name) {

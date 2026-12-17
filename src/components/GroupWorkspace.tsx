@@ -250,8 +250,12 @@ export const GroupWorkspace: React.FC<GroupWorkspaceProps> = ({
                     <div className="divide-y divide-[#efede9]">
                       {t.fields.slice(0, 12).map((f, idx) => (
                         <div key={f.name} className="px-3.5 py-1.5 flex items-center gap-2">
-                          <span className="w-3.5 shrink-0 text-[var(--brand)]">
-                            {idx === 0 ? <KeyRound size={12} /> : null}
+                          <span className="w-3.5 shrink-0">
+                            {idx === 0 ? (
+                              <KeyRound size={12} className="text-[var(--brand)]" />
+                            ) : f.role === 'fk' ? (
+                              <Link2 size={12} className="text-[var(--text-secondary)]" />
+                            ) : null}
                           </span>
                           <span className="truncate flex-1 text-[var(--text-primary)]">
                             {f.name}
@@ -274,7 +278,11 @@ export const GroupWorkspace: React.FC<GroupWorkspaceProps> = ({
           </div>
 
           <p className="px-6 py-3.5 border-t border-[var(--border-default)] bg-[var(--bg-canvas)] text-[12.5px] text-[var(--text-secondary)]">
-            O schema deste conector não declara chaves estrangeiras entre as tabelas.{' '}
+            {group === 'Shopify'
+              ? 'As chaves de ligação conectam shopify.orders.contact_id → hubspot.contacts.id. Para confirmar pagamentos liquidados, cruze com stripe.payments.order_id.'
+              : group === 'Stripe'
+              ? 'As chaves de ligação conectam stripe.payments.order_id → shopify.orders.id e contact_id → hubspot.contacts.id.'
+              : 'O schema deste conector não declara chaves estrangeiras entre as tabelas.'}{' '}
             {group === 'ClickUp' && layer === 'Raw'
               ? '2 recursos de documentos vão para o Knowledge e não aparecem no diagrama.'
               : ''}

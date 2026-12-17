@@ -3,20 +3,28 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  CreditCard,
   Database,
   Layers,
+  Link2,
   PanelLeft,
   Play,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Table2,
+  Users,
 } from 'lucide-react';
 import {
+  CONNECTOR_GROUPS,
   displayTableName,
   fmtNumber,
   getPendingCount,
   getTableDiscrepancies,
+  isEmailFieldName,
+  isPiiLevel,
 } from '../data/catalogSeed';
 import { ConnectorGroup, LayerType, TableItem, TableMainTab } from '../types/catalog';
 import { BrandIcon } from './Icons';
@@ -100,12 +108,26 @@ export const CatalogOverview: React.FC<CatalogOverviewProps> = ({
 
   const visibleRows = showAllQueue ? priorityRows : priorityRows.slice(0, 12);
 
-  const connectors: Array<{ layer: LayerType; group: ConnectorGroup }> = [
-    { layer: 'Raw', group: 'HubSpot' },
-    { layer: 'Raw', group: 'ClickUp' },
-    { layer: 'Clean', group: 'HubSpot' },
-    { layer: 'Clean', group: 'ClickUp' },
-  ];
+  const connectors = useMemo(
+    () =>
+      (['Raw', 'Clean'] as LayerType[]).flatMap((layer) =>
+        CONNECTOR_GROUPS.map((group) => ({ layer, group }))
+      ),
+    []
+  );
+
+  const businessFlowTables = useMemo(() => {
+    const contacts = tables.find(
+      (t) => t.l === 'Raw' && t.g === 'HubSpot' && t.name === 'contacts'
+    );
+    const orders = tables.find(
+      (t) => t.l === 'Raw' && t.g === 'Shopify' && t.name === 'orders'
+    );
+    const payments = tables.find(
+      (t) => t.l === 'Raw' && t.g === 'Stripe' && t.name === 'payments'
+    );
+    return { contacts, orders, payments };
+  }, [tables]);
 
   return (
     <div className="space-y-8">
@@ -171,7 +193,8 @@ export const CatalogOverview: React.FC<CatalogOverviewProps> = ({
               <p className="text-[13.5px] text-[var(--text-primary)] leading-relaxed">
                 Em{' '}
                 <strong className="font-mono-code font-semibold">
-                  hubspot.{displayTableName(stats.discrepancies[0].table)}
+                  {stats.discrepancies[0].table.g.toLowerCase()}.
+                  {displayTableName(stats.discrepancies[0].table)}
                 </strong>
                 , a coluna{' '}
                 <code className="font-mono-code bg-white/90 px-1.5 py-0.5 rounded border border-[var(--warning-border)]">
@@ -207,10 +230,10 @@ export const CatalogOverview: React.FC<CatalogOverviewProps> = ({
             <Database size={15} />
           </div>
           <div className="mt-2.5 text-[26px] font-semibold text-[var(--text-primary)] tabular-nums leading-none">
-            2
+            {CONNECTOR_GROUPS.length}
           </div>
           <p className="text-[12.5px] text-[var(--text-secondary)] mt-2">
-            HubSpot · ClickUp · {tables.length} tabelas totais
+            {CONNECTOR_GROUPS.join(' · ')} · {tables.length} tabelas totais
           </p>
         </div>
 
@@ -270,6 +293,130 @@ export const CatalogOverview: React.FC<CatalogOverviewProps> = ({
           </p>
         </div>
       </section>
+
+      {/* Business Scenario: Contatos -> Pedidos -> Pagamentos */}
+      {businessFlowTables.contacts && businessFlowTables.orders && businessFlowTables.payments && (
+        <section
+          aria-label="Cenário de negócio: fluxo de compra e pagamento"
+          className="bg-white border border-[var(--border-default)] rounded-xl overflow-hidden"
+        >
+          <div className="px-6 py-4 border-b border-[var(--border-default)] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
+                Fluxo de negócio: Contatos → Pedidos → Pagamentos
+              </h3>
+              <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+                Entenda como HubSpot, Shopify e Stripe se conectam para identificar quem realmente
+                comprou e pagou, sem expor dados sensíveis à IA.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--brand)] bg-[var(--brand-subtle)] border border-[var(--brand-border)] px-2.5 py-1 rounded-md">
+              <Link2 size={13} />
+              Cruzamento via chaves estruturais (não por e-mail)
+            </span>
+          </div>
+
+          <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {[
+              {
+                step: '1. Contatos (CRM)',
+                table: businessFlowTables.contacts,
+                icon: <Users size={16} className="text-[var(--brand)] shrink-0" />,
+                keyText: 'Chave primária: id',
+                roleText: 'Base de leads e clientes no HubSpot.',
+                caution: 'Mantenha email, phone, firstname e lastname fora do contexto da IA.',
+              },
+              {
+                step: '2. Pedidos (Loja Virtual)',
+                table: businessFlowTables.orders,
+                icon: <ShoppingBag size={16} className="text-[var(--brand)] shrink-0" />,
+                keyText: 'Ligação: contact_id → contacts.id',
+                roleText: 'Registra pedidos em order_status (nem todo pedido foi pago).',
+                caution: 'Não use customer_email para cruzar e não assuma created/pending como pago.',
+              },
+              {
+                step: '3. Pagamentos (Financeiro)',
+                table: businessFlowTables.payments,
+                icon: <CreditCard size={16} className="text-[var(--brand)] shrink-0" />,
+                keyText: 'Ligação: order_id → orders.id',
+                roleText: 'Confirma liquidação em payment_status = "paid".',
+                caution: 'paid_at fica nulo em tentativas falhas/pendentes.',
+              },
+            ].map((node) => {
+              const t = node.table;
+              const exposedPii = t.on
+                ? t.fields.filter((f, idx) => idx !== 0 && f.on && isPiiLevel(f.pii))
+                : [];
+              const hasExposedEmail = exposedPii.some((f) => isEmailFieldName(f.name));
+
+              return (
+                <div
+                  key={t.id}
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)]/55 p-4 flex flex-col justify-between gap-3.5"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[var(--text-primary)]">
+                        {node.icon}
+                        <span>{node.step}</span>
+                      </span>
+                      <span className="text-[11.5px] text-[var(--text-secondary)] tabular-nums">
+                        {fmtNumber(t.n)} lin.
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <BrandIcon group={t.g} size={15} />
+                      <code className="font-mono-code text-[13px] font-semibold text-[var(--text-primary)]">
+                        {t.g.toLowerCase()}.{displayTableName(t)}
+                      </code>
+                    </div>
+
+                    <div className="text-[12px] font-mono-code text-[var(--brand)] font-medium">
+                      {node.keyText}
+                    </div>
+                    <p className="text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
+                      {node.roleText}
+                    </p>
+                    <p className="text-[12px] text-[var(--text-primary)] bg-white border border-[var(--border-default)] rounded-md px-2.5 py-1.5 leading-snug">
+                      {node.caution}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-[var(--border-default)] flex items-center justify-between gap-2">
+                    {exposedPii.length > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectTable(t.id, undefined, 'governance')}
+                        className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--danger)] hover:underline"
+                      >
+                        <ShieldAlert size={12} />
+                        {hasExposedEmail
+                          ? 'email ativo no contexto'
+                          : `${exposedPii.length} PII ativa`}
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[var(--success)]">
+                        <CheckCircle2 size={12} />
+                        PII fora do contexto
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectTable(t.id, undefined, 'overview')}
+                      className="h-7 px-2.5 rounded-md bg-white border border-[var(--border-default)] hover:border-[var(--brand)] text-[12px] font-medium text-[var(--brand)] inline-flex items-center gap-1"
+                    >
+                      Inspecionar
+                      <ArrowRight size={12} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Priority Review Queue */}
       <section

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import {
+  CONNECTOR_GROUPS,
   displayTableName,
   getPendingCount,
   getTableDiscrepancies,
@@ -91,7 +92,7 @@ export const CatalogTree: React.FC<CatalogTreeProps> = ({
   if (collapsed) return null;
 
   const layersToRender: LayerType[] = layerFilter === 'all' ? ['Raw', 'Clean'] : [layerFilter];
-  const groups: ConnectorGroup[] = ['HubSpot', 'ClickUp'];
+  const groups = CONNECTOR_GROUPS;
 
   const totalPendingAll = tables.reduce((acc, t) => acc + getPendingCount(t), 0);
   const rawCount = tables.filter((t) => t.l === 'Raw').length;
@@ -459,7 +460,9 @@ export const CatalogTree: React.FC<CatalogTreeProps> = ({
         <footer className="border-t border-[var(--border-default)] px-4 py-3 text-[12px] text-[var(--text-secondary)] space-y-1 bg-white shrink-0">
           <div className="flex items-center justify-between">
             <span>Total de conectores:</span>
-            <b className="font-semibold text-[var(--text-primary)] tabular-nums">2</b>
+            <b className="font-semibold text-[var(--text-primary)] tabular-nums">
+              {CONNECTOR_GROUPS.length}
+            </b>
           </div>
           <div className="flex items-center justify-between">
             <span>Total de tabelas:</span>

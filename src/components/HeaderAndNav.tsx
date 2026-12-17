@@ -239,7 +239,7 @@ export const HeaderBar: React.FC<HeaderAndNavProps> = ({
                     Sincronização recente concluída
                   </div>
                   <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
-                    HubSpot sincronizado há 3 min · ClickUp há 5 min.
+                    Stripe sincronizado há 2 min · HubSpot e Shopify há 3 min · ClickUp há 5 min.
                   </p>
                 </div>
               </div>

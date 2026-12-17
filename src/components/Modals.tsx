@@ -4,18 +4,26 @@ import {
   AlertTriangle,
   ArrowUpRight,
   BookOpen,
+  CheckCircle2,
   LayoutDashboard,
+  Lock,
   Search,
+  ShieldCheck,
   Sparkles,
   Table2,
   X,
 } from 'lucide-react';
 import {
+  CONNECTOR_GROUPS,
   displayTableName,
   fmtNumber,
+  getFieldRoleInfo,
   getPendingCount,
   getTableDiscrepancies,
+  isEmailFieldName,
+  isPiiLevel,
   PEOPLE,
+  tableReference,
 } from '../data/catalogSeed';
 import {
   AccessRule,
@@ -25,6 +33,7 @@ import {
   TableItem,
 } from '../types/catalog';
 import { BrandIcon } from './Icons';
+import { ReviewStatusBadge } from './StatusBadges';
 
 export const ConfirmModal: React.FC<{
   state: ConfirmationModalState | null;
@@ -783,12 +792,14 @@ export const CommandPaletteModal: React.FC<{
 
   const q = query.trim().toLowerCase();
 
-  const connectorShortcuts: Array<{ layer: LayerType; group: ConnectorGroup; label: string }> = [
-    { layer: 'Raw', group: 'HubSpot', label: 'HubSpot · Raw' },
-    { layer: 'Raw', group: 'ClickUp', label: 'ClickUp · Raw' },
-    { layer: 'Clean', group: 'HubSpot', label: 'HubSpot · Clean' },
-    { layer: 'Clean', group: 'ClickUp', label: 'ClickUp · Clean' },
-  ];
+  const connectorShortcuts: Array<{ layer: LayerType; group: ConnectorGroup; label: string }> =
+    (['Raw', 'Clean'] as LayerType[]).flatMap((layer) =>
+      CONNECTOR_GROUPS.map((group) => ({
+        layer,
+        group,
+        label: `${group} · ${layer}`,
+      }))
+    );
 
   const matchingConnectors = connectorShortcuts.filter(
     (c) => !q || c.label.toLowerCase().includes(q)
@@ -995,6 +1006,283 @@ export const CommandPaletteModal: React.FC<{
                 Nenhum resultado encontrado para &ldquo;{query}&rdquo;.
               </p>
             )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const AiPrepSummaryModal: React.FC<{
+  open: boolean;
+  table: TableItem | null;
+  onClose: () => void;
+  onConfirm: () => void;
+}> = ({ open, table, onClose, onConfirm }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open || !table) return null;
+
+  const includedCols = table.fields
+    .map((field, index) => ({ field, index }))
+    .filter(({ field }) => table.on && field.on);
+
+  const exposedPiiCols = includedCols.filter(
+    ({ field, index }) => index !== 0 && isPiiLevel(field.pii)
+  );
+  const excludedPiiCols = table.fields.filter(
+    (field, index) => index !== 0 && isPiiLevel(field.pii) && (!table.on || !field.on)
+  );
+  const excludedEmailCols = excludedPiiCols.filter((f) => isEmailFieldName(f.name));
+
+  const confirmedIncludedCount = includedCols.filter(
+    ({ field }) => !field.pending && (field.status === 'accepted' || field.status === 'edited')
+  ).length;
+  const pendingIncludedCount = includedCols.filter(({ field }) => field.pending).length;
+  const confirmedMetaCount = table.meta.filter(
+    (m) => !m.pending && (m.status === 'accepted' || m.status === 'edited')
+  ).length;
+
+  const isBlocked = !table.on || exposedPiiCols.length > 0;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-prep-modal-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#151525]/40 p-4"
+    >
+      <div className="bg-white border border-[var(--border-default)] rounded-xl w-full max-w-[820px] p-6 shadow-2xl flex flex-col gap-4 max-h-[90dvh]">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 shrink-0">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--ai)]">
+              <Sparkles size={14} />
+              <span>Confirmação do pacote para a IA</span>
+            </div>
+            <h3
+              id="ai-prep-modal-title"
+              className="text-[17px] font-semibold text-[var(--text-primary)] mt-1"
+            >
+              Resumo final de {table.g.toLowerCase()}.{displayTableName(table)}
+            </h3>
+            <p className="text-[12.5px] font-mono-code text-[var(--text-secondary)] mt-0.5">
+              {tableReference(table)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar"
+            className="p-1.5 rounded-lg hover:bg-[var(--hover-neutral)] text-[var(--text-secondary)]"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="custom-scroll overflow-y-auto flex-1 min-h-0 space-y-4 pr-0.5">
+          {/* KPI Summary Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+              <div className="text-[12px] font-medium text-[var(--text-secondary)]">
+                Colunas incluídas na IA
+              </div>
+              <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+                {includedCols.length}{' '}
+                <span className="text-[12.5px] font-normal text-[var(--text-secondary)]">
+                  de {table.fields.length}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+              <div className="text-[12px] font-medium text-[var(--text-secondary)]">
+                Descrições confirmadas
+              </div>
+              <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+                {confirmedIncludedCount}{' '}
+                <span className="text-[12.5px] font-normal text-[var(--text-secondary)]">
+                  colunas · {confirmedMetaCount}/{table.meta.length} metadados
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-[var(--success-border)] bg-[var(--success-subtle)]/65 p-3.5">
+              <div className="text-[12px] font-medium text-[var(--success)]">
+                PII protegidas fora do contexto
+              </div>
+              <div className="mt-1 text-[20px] font-semibold text-[var(--success)] tabular-nums">
+                {excludedPiiCols.length}{' '}
+                <span className="text-[12.5px] font-normal">
+                  {excludedPiiCols.length === 1 ? 'coluna' : 'colunas'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Explicit PII & Email Exclusion Guarantee */}
+          {exposedPiiCols.length > 0 ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-4 flex items-start gap-3"
+            >
+              <AlertTriangle size={18} className="text-[var(--danger)] shrink-0 mt-0.5" />
+              <div className="text-[13px] text-[var(--text-primary)] space-y-1">
+                <div className="font-semibold text-[var(--danger)]">
+                  Conclusão bloqueada: ainda há colunas PII ativas no contexto
+                </div>
+                <p>
+                  Remova{' '}
+                  <code className="font-mono-code font-semibold">
+                    {exposedPiiCols.map(({ field }) => field.name).join(', ')}
+                  </code>{' '}
+                  do contexto antes de salvar a preparação para a IA.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-[var(--success-border)] bg-[var(--success-subtle)] p-4 flex items-start gap-3">
+              <ShieldCheck size={18} className="text-[var(--success)] shrink-0 mt-0.5" />
+              <div className="text-[13px] text-[var(--text-primary)] space-y-1">
+                <div className="font-semibold text-[var(--success)]">
+                  Garantia de exclusão de e-mail e PII confirmada
+                </div>
+                <p className="leading-relaxed">
+                  {excludedEmailCols.length > 0 ? (
+                    <>
+                      Confirmado explicitamente que{' '}
+                      <code className="font-mono-code font-semibold">
+                        {excludedEmailCols.map((c) => c.name).join(', ')}
+                      </code>{' '}
+                      e as demais colunas PII (
+                      <code className="font-mono-code">
+                        {excludedPiiCols.map((c) => c.name).join(', ')}
+                      </code>
+                      ) estão <strong>fora do contexto da IA</strong> e não serão enviadas nos prompts.
+                    </>
+                  ) : excludedPiiCols.length > 0 ? (
+                    <>
+                      Todas as colunas PII (
+                      <code className="font-mono-code font-semibold">
+                        {excludedPiiCols.map((c) => c.name).join(', ')}
+                      </code>
+                      ) estão <strong>fora do contexto da IA</strong>.
+                    </>
+                  ) : (
+                    <>Nenhuma coluna classificada como PII está incluída no pacote enviado à IA.</>
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {pendingIncludedCount > 0 && (
+            <div className="rounded-lg border border-[var(--ai-border)] bg-[var(--ai-subtle)] px-4 py-3 flex items-start gap-2.5 text-[12.5px] text-[var(--text-primary)]">
+              <Sparkles size={15} className="text-[var(--ai)] shrink-0 mt-0.5" />
+              <span>
+                <strong>Observação de revisão assistida:</strong> {pendingIncludedCount}{' '}
+                {pendingIncludedCount === 1
+                  ? 'coluna incluída ainda possui'
+                  : 'colunas incluídas ainda possuem'}{' '}
+                sugestão da IA não confirmada e continuará sinalizada até decisão humana.
+              </span>
+            </div>
+          )}
+
+          {/* Exact Columns Package Table */}
+          <div className="border border-[var(--border-default)] rounded-xl overflow-hidden bg-white">
+            <div className="px-4 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] flex items-center justify-between gap-2 text-[12.5px]">
+              <span className="font-semibold text-[var(--text-primary)]">
+                Pacote exato de colunas que a IA receberá
+              </span>
+              <span className="text-[var(--text-secondary)] tabular-nums">
+                {includedCols.length} selecionadas
+              </span>
+            </div>
+            <div className="custom-scroll max-h-[250px] overflow-auto">
+              <table className="w-full text-left border-collapse">
+                <thead className="sticky top-0 z-10 bg-[var(--bg-canvas)] border-b border-[var(--border-default)] text-[11.5px] font-semibold text-[var(--text-secondary)]">
+                  <tr>
+                    <th className="py-2 pl-4 pr-3">Coluna</th>
+                    <th className="py-2 px-3">Papel no modelo</th>
+                    <th className="py-2 px-3">Descrição enviada</th>
+                    <th className="py-2 pl-3 pr-4 text-right">Revisão</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border-default)] text-[12.5px]">
+                  {includedCols.map(({ field, index }) => {
+                    const roleInfo = getFieldRoleInfo(table, field, index);
+                    return (
+                      <tr key={field.name} className="hover:bg-[var(--bg-canvas)]/50">
+                        <td className="py-2.5 pl-4 pr-3 font-mono-code font-medium text-[var(--text-primary)] whitespace-nowrap">
+                          {field.name}
+                          <span className="ml-1.5 text-[11px] font-normal text-[var(--text-secondary)]">
+                            ({field.type})
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-[12px] text-[var(--text-secondary)] whitespace-nowrap">
+                          {roleInfo.shortLabel}
+                        </td>
+                        <td className="py-2.5 px-3 text-[var(--text-primary)] max-w-[260px] truncate">
+                          {field.desc || (
+                            <span className="italic text-[var(--text-secondary)]">
+                              Não informado
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pl-3 pr-4 text-right">
+                          <ReviewStatusBadge
+                            status={field.status}
+                            pending={field.pending}
+                            compact
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] px-4 py-3 flex items-start gap-2.5 text-[12px] text-[var(--text-secondary)]">
+            <Lock size={14} className="shrink-0 mt-0.5 text-[var(--text-secondary)]" />
+            <span>
+              <strong>Separação de governança preservada:</strong> alterar o Contexto para IA não
+              remove a classificação PII nem modifica as permissões de acesso humano configuradas na
+              aba <em>Acesso</em>.
+            </span>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[var(--border-default)] shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-9 px-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] hover:bg-[var(--hover-neutral)] text-[13px] font-medium text-[var(--text-primary)]"
+          >
+            Voltar e ajustar
+          </button>
+          <button
+            type="button"
+            disabled={isBlocked}
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+            className="h-9 px-4 rounded-lg bg-[var(--brand)] text-white text-[13px] font-medium inline-flex items-center gap-2 hover:brightness-95 disabled:opacity-45 disabled:cursor-not-allowed"
+          >
+            <CheckCircle2 size={15} />
+            Finalizar preparação para a IA
+          </button>
         </div>
       </div>
     </div>

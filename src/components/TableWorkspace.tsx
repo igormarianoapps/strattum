@@ -2,16 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
   BarChart3,
   BookOpenText,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
+  CreditCard,
   Database,
   GitBranch,
   Info,
@@ -26,12 +29,14 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Table as TableIcon,
   Table2,
   Trash2,
   TrendingUp,
+  Users,
   Workflow,
   X,
 } from 'lucide-react';
@@ -41,9 +46,12 @@ import {
   fmtNumber,
   getDisplayDataset,
   getFieldAiReason,
+  getFieldRoleInfo,
   getMetaAiReason,
   getPendingCount,
   getTableDiscrepancies,
+  isEmailFieldName,
+  isPiiLevel,
   META_LABELS,
   PEOPLE,
   PII_OPTIONS,
@@ -99,6 +107,8 @@ interface TableWorkspaceProps {
   onChangeColPii: (colIndex: number, pii: PiiLevel) => void;
   onToggleColContext: (colIndex: number) => void;
   onBulkColContext: (turnOn: boolean) => void;
+  onRemovePiiFromContext: (emailOnly: boolean) => void;
+  onOpenAiPrepModal: () => void;
   onOpenGrantModal: () => void;
   onRevokeRule: (ruleIndex: number) => void;
   onUpdateLoadDraft: (incremental: boolean, cursor?: string) => void;
@@ -114,6 +124,8 @@ type ColFilter =
   | 'reviewed'
   | 'rejected'
   | 'context';
+
+type ContextFilter = 'all' | 'active' | 'inactive' | 'pii_excluded' | 'pii_exposed';
 
 export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
   table,
@@ -143,6 +155,8 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
   onChangeColPii,
   onToggleColContext,
   onBulkColContext,
+  onRemovePiiFromContext,
+  onOpenAiPrepModal,
   onOpenGrantModal,
   onRevokeRule,
   onUpdateLoadDraft,
@@ -151,6 +165,7 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
 }) => {
   const [colSearch, setColSearch] = useState('');
   const [colFilter, setColFilter] = useState<ColFilter>('all');
+  const [contextFilter, setContextFilter] = useState<ContextFilter>('all');
   const [rowSearch, setRowSearch] = useState('');
   const [page, setPage] = useState(0);
   const [sortCol, setSortCol] = useState<number>(-1);
@@ -172,6 +187,7 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
     setSortDir(1);
     setColSearch('');
     setColFilter('all');
+    setContextFilter('all');
   }, [table.id]);
 
   useEffect(() => {
@@ -205,7 +221,49 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
 
   const pendingColsCount = table.fields.filter((f) => f.pending).length;
   const inContextCount = table.fields.filter((f) => table.on && f.on).length;
-  const piiActiveCount = table.fields.filter((f) => f.pii !== 'Sem PII').length;
+  const outOfContextCount = table.fields.length - inContextCount;
+  const piiActiveCount = table.fields.filter((f) => isPiiLevel(f.pii)).length;
+
+  const exposedPiiCols = useMemo(
+    () =>
+      table.fields
+        .map((field, index) => ({ field, index }))
+        .filter(({ field, index }) => index !== 0 && table.on && field.on && isPiiLevel(field.pii)),
+    [table.fields, table.on]
+  );
+  const exposedEmailCols = useMemo(
+    () => exposedPiiCols.filter(({ field }) => isEmailFieldName(field.name)),
+    [exposedPiiCols]
+  );
+  const excludedPiiCols = useMemo(
+    () =>
+      table.fields
+        .map((field, index) => ({ field, index }))
+        .filter(
+          ({ field, index }) => index !== 0 && isPiiLevel(field.pii) && (!table.on || !field.on)
+        ),
+    [table.fields, table.on]
+  );
+  const confirmedColsCount = useMemo(
+    () =>
+      table.fields.filter((f) => !f.pending && (f.status === 'accepted' || f.status === 'edited'))
+        .length,
+    [table.fields]
+  );
+
+  const filteredContextColumns = useMemo(() => {
+    return table.fields
+      .map((field, index) => ({ field, index }))
+      .filter(({ field, index }) => {
+        const isActive = table.on && field.on;
+        const isPii = index !== 0 && isPiiLevel(field.pii);
+        if (contextFilter === 'active') return isActive;
+        if (contextFilter === 'inactive') return !isActive;
+        if (contextFilter === 'pii_excluded') return isPii && !isActive;
+        if (contextFilter === 'pii_exposed') return isPii && isActive;
+        return true;
+      });
+  }, [table.fields, table.on, contextFilter]);
 
   const filteredColumns = useMemo(() => {
     const q = colSearch.trim().toLowerCase();
@@ -404,6 +462,37 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => jumpToGovSection('context')}
+              className={`h-9 px-3.5 rounded-lg border text-[12.5px] font-medium inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors ${
+                exposedPiiCols.length > 0
+                  ? 'border-[var(--danger-border)] bg-[var(--danger-subtle)] text-[var(--danger)] hover:brightness-95'
+                  : table.aiPrepared
+                  ? 'border-[var(--success-border)] bg-[var(--success-subtle)] text-[var(--success)] hover:brightness-95'
+                  : 'border-[var(--border-default)] bg-white text-[var(--text-primary)] hover:bg-[var(--hover-neutral)]'
+              }`}
+            >
+              {exposedPiiCols.length > 0 ? (
+                <>
+                  <ShieldAlert size={14} />
+                  {exposedEmailCols.length > 0
+                    ? 'Conferência IA · email no contexto'
+                    : `Conferência IA · ${exposedPiiCols.length} PII ativa`}
+                </>
+              ) : table.aiPrepared ? (
+                <>
+                  <CheckCircle2 size={14} />
+                  Preparada para IA
+                </>
+              ) : (
+                <>
+                  <ShieldCheck size={14} className="text-[var(--brand)]" />
+                  Conferência para IA
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               aria-pressed={table.on}
@@ -693,6 +782,8 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
                         const isSelected = selectedColIndex === index;
                         const hasDiscrepancy = discrepancyColSet.has(index);
                         const isPk = index === 0;
+                        const roleInfo = getFieldRoleInfo(table, field, index);
+                        const isExposedPii = !isPk && table.on && field.on && isPiiLevel(field.pii);
 
                         return (
                           <tr
@@ -712,6 +803,41 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
                                   {field.name}
                                 </code>
                                 {isPk && <PrimaryKeyBadge compact />}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px]">
+                                {roleInfo.role === 'fk' ? (
+                                  <span className="inline-flex items-center gap-1 font-medium text-[var(--brand)]">
+                                    <Link2 size={11} className="shrink-0" />
+                                    {roleInfo.shortLabel}
+                                  </span>
+                                ) : roleInfo.role === 'status' ? (
+                                  <span className="font-medium text-[var(--warning)]">
+                                    {roleInfo.shortLabel}
+                                  </span>
+                                ) : roleInfo.role === 'pii' ? (
+                                  <span className="inline-flex items-center gap-1.5">
+                                    <span className="font-medium text-[var(--warning)]">
+                                      {roleInfo.shortLabel}
+                                    </span>
+                                    {isExposedPii ? (
+                                      <span className="px-1.5 py-0.2 rounded bg-[var(--danger-subtle)] border border-[var(--danger-border)] text-[var(--danger)] text-[10.5px] font-semibold">
+                                        no contexto IA
+                                      </span>
+                                    ) : (
+                                      <span className="text-[var(--text-secondary)]">
+                                        · fora do contexto
+                                      </span>
+                                    )}
+                                  </span>
+                                ) : roleInfo.role === 'pk' ? (
+                                  <span className="text-[var(--text-secondary)]">
+                                    Chave primária estrutural
+                                  </span>
+                                ) : (
+                                  <span className="text-[var(--text-secondary)]">
+                                    {roleInfo.shortLabel}
+                                  </span>
+                                )}
                               </div>
                             </td>
 
@@ -852,7 +978,7 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
                 onChangeColPii={onChangeColPii}
                 onToggleColContext={onToggleColContext}
                 onLoadData={() => onSync(true)}
-                onGoGovernance={() => jumpToGovSection('pii')}
+                onGoGovernance={() => jumpToGovSection('context')}
               />
             )}
           </div>
@@ -1236,114 +1362,196 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
 
       {/* TAB 5: LINHAGEM */}
       {activeTab === 'lineage' && (
-        <section className="border border-[var(--border-default)] rounded-xl p-6 bg-white">
-          <h3 className="text-[16px] font-semibold text-[var(--text-primary)] mb-5">
-            Linhagem de dados
-          </h3>
-          <div className="overflow-x-auto pb-2">
-            <div className="grid grid-cols-1 md:grid-cols-[1fr_1.07fr_1fr] gap-4 md:gap-x-[44px] items-center min-w-[640px]">
-              <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
-                Fontes
-              </div>
-              <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
-                Esta tabela
-              </div>
-              <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
-                Alimenta
-              </div>
-
-              <div>
-                {table.source ? (
-                  <button
-                    type="button"
-                    onClick={() => onSelectTable(table.source!.id)}
-                    className="w-full border border-[var(--border-default)] rounded-lg p-3.5 flex items-center gap-3 text-left hover:bg-[var(--bg-canvas)] hover:border-[var(--brand)] transition-colors"
-                  >
-                    <BrandIcon group={table.source.g} size={18} />
-                    <div className="flex-1 min-w-0">
-                      <code className="font-mono-code text-[13px] text-[var(--text-primary)] block truncate">
-                        {displayTableName(table.source)}
-                      </code>
-                      <p className="text-[12px] text-[var(--text-secondary)] tabular-nums mt-0.5">
-                        {fmtNumber(table.source.n)} linhas
-                      </p>
-                    </div>
-                    <span className="text-[12px] text-[var(--text-secondary)]">
-                      {table.source.l.toLowerCase()}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onSelectGroup('Raw', table.g, 'schema')}
-                    className="w-full border border-[var(--border-default)] rounded-lg p-3.5 flex items-center gap-3 text-left hover:bg-[var(--bg-canvas)] hover:border-[var(--brand)] transition-colors"
-                  >
-                    <BrandIcon group={table.g} size={18} />
-                    <div className="flex-1 min-w-0">
-                      <code className="font-mono-code text-[13px] text-[var(--text-primary)] block truncate">
-                        {table.g}
-                      </code>
-                    </div>
-                    <span className="text-[12px] text-[var(--text-secondary)]">conector</span>
-                  </button>
-                )}
-              </div>
-
-              <div
-                className={`lineage-link-in ${
-                  feedsTables.length > 0 ? 'lineage-link-out' : ''
-                }`}
-              >
-                <div className="w-full border border-[#969aff] bg-[#f5f5ff] rounded-lg p-3.5 flex items-center gap-3 text-left">
-                  {table.source ? (
-                    <Workflow size={18} className="text-[var(--brand)] shrink-0" />
-                  ) : (
-                    <BrandIcon group={table.g} size={18} />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <code className="font-mono-code text-[13px] font-semibold text-[var(--text-primary)] block truncate">
-                      {displayTableName(table)}
-                    </code>
-                    <p className="text-[12px] text-[var(--text-secondary)] tabular-nums mt-0.5">
-                      {fmtNumber(table.n)} linhas · {table.fields.length} colunas
-                    </p>
-                  </div>
-                  <span className="text-[12px] font-semibold text-[var(--brand)]">
-                    {table.l.toLowerCase()}
-                  </span>
+        <div className="space-y-5">
+          <section className="border border-[var(--border-default)] rounded-xl p-6 bg-white">
+            <h3 className="text-[16px] font-semibold text-[var(--text-primary)] mb-5">
+              Linhagem de dados
+            </h3>
+            <div className="overflow-x-auto pb-2">
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_1.07fr_1fr] gap-4 md:gap-x-[44px] items-center min-w-[640px]">
+                <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
+                  Fontes
                 </div>
-              </div>
+                <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
+                  Esta tabela
+                </div>
+                <div className="text-[12.5px] font-semibold text-[var(--text-secondary)]">
+                  Alimenta
+                </div>
 
-              <div className="space-y-2.5">
-                {feedsTables.length > 0 ? (
-                  feedsTables.map((downstream) => (
+                <div>
+                  {table.source ? (
                     <button
-                      key={downstream.id}
                       type="button"
-                      onClick={() => onSelectTable(downstream.id)}
+                      onClick={() => onSelectTable(table.source!.id)}
                       className="w-full border border-[var(--border-default)] rounded-lg p-3.5 flex items-center gap-3 text-left hover:bg-[var(--bg-canvas)] hover:border-[var(--brand)] transition-colors"
                     >
-                      <Workflow size={18} className="text-[var(--text-secondary)] shrink-0" />
+                      <BrandIcon group={table.source.g} size={18} />
                       <div className="flex-1 min-w-0">
                         <code className="font-mono-code text-[13px] text-[var(--text-primary)] block truncate">
-                          {displayTableName(downstream)}
+                          {displayTableName(table.source)}
                         </code>
                         <p className="text-[12px] text-[var(--text-secondary)] tabular-nums mt-0.5">
-                          {fmtNumber(downstream.n)} linhas
+                          {fmtNumber(table.source.n)} linhas
                         </p>
                       </div>
                       <span className="text-[12px] text-[var(--text-secondary)]">
-                        {downstream.l.toLowerCase()}
+                        {table.source.l.toLowerCase()}
                       </span>
                     </button>
-                  ))
-                ) : (
-                  <p className="text-[var(--text-secondary)] text-[14px] px-2">—</p>
-                )}
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectGroup('Raw', table.g, 'schema')}
+                      className="w-full border border-[var(--border-default)] rounded-lg p-3.5 flex items-center gap-3 text-left hover:bg-[var(--bg-canvas)] hover:border-[var(--brand)] transition-colors"
+                    >
+                      <BrandIcon group={table.g} size={18} />
+                      <div className="flex-1 min-w-0">
+                        <code className="font-mono-code text-[13px] text-[var(--text-primary)] block truncate">
+                          {table.g}
+                        </code>
+                      </div>
+                      <span className="text-[12px] text-[var(--text-secondary)]">conector</span>
+                    </button>
+                  )}
+                </div>
+
+                <div
+                  className={`lineage-link-in ${
+                    feedsTables.length > 0 ? 'lineage-link-out' : ''
+                  }`}
+                >
+                  <div className="w-full border border-[#969aff] bg-[#f5f5ff] rounded-lg p-3.5 flex items-center gap-3 text-left">
+                    {table.source ? (
+                      <Workflow size={18} className="text-[var(--brand)] shrink-0" />
+                    ) : (
+                      <BrandIcon group={table.g} size={18} />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <code className="font-mono-code text-[13px] font-semibold text-[var(--text-primary)] block truncate">
+                        {displayTableName(table)}
+                      </code>
+                      <p className="text-[12px] text-[var(--text-secondary)] tabular-nums mt-0.5">
+                        {fmtNumber(table.n)} linhas · {table.fields.length} colunas
+                      </p>
+                    </div>
+                    <span className="text-[12px] font-semibold text-[var(--brand)]">
+                      {table.l.toLowerCase()}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {feedsTables.length > 0 ? (
+                    feedsTables.map((downstream) => (
+                      <button
+                        key={downstream.id}
+                        type="button"
+                        onClick={() => onSelectTable(downstream.id)}
+                        className="w-full border border-[var(--border-default)] rounded-lg p-3.5 flex items-center gap-3 text-left hover:bg-[var(--bg-canvas)] hover:border-[var(--brand)] transition-colors"
+                      >
+                        <Workflow size={18} className="text-[var(--text-secondary)] shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <code className="font-mono-code text-[13px] text-[var(--text-primary)] block truncate">
+                            {displayTableName(downstream)}
+                          </code>
+                          <p className="text-[12px] text-[var(--text-secondary)] tabular-nums mt-0.5">
+                            {fmtNumber(downstream.n)} linhas
+                          </p>
+                        </div>
+                        <span className="text-[12px] text-[var(--text-secondary)]">
+                          {downstream.l.toLowerCase()}
+                        </span>
+                      </button>
+                    ))
+                  ) : (
+                    <p className="text-[var(--text-secondary)] text-[14px] px-2">—</p>
+                  )}
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+
+          {(table.name === 'contacts' || table.name === 'orders' || table.name === 'payments') && (
+            <section className="border border-[var(--border-default)] rounded-xl p-6 bg-white space-y-4">
+              <div>
+                <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
+                  Relacionamentos no fluxo Contatos → Pedidos → Pagamentos
+                </h3>
+                <p className="text-[13px] text-[var(--text-secondary)] mt-0.5">
+                  Chaves recomendadas para responder quais contatos realmente compraram e pagaram,
+                  evitando cruzamentos ambíguos por e-mail.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {(
+                  [
+                    {
+                      name: 'contacts',
+                      group: 'HubSpot' as ConnectorGroup,
+                      title: 'Contatos (CRM)',
+                      icon: <Users size={15} className="text-[var(--brand)]" />,
+                      joinInfo: 'PK: id · Referenciada por orders.contact_id',
+                    },
+                    {
+                      name: 'orders',
+                      group: 'Shopify' as ConnectorGroup,
+                      title: 'Pedidos (Loja Virtual)',
+                      icon: <ShoppingBag size={15} className="text-[var(--brand)]" />,
+                      joinInfo: 'FK: contact_id → contacts.id · Status: order_status',
+                    },
+                    {
+                      name: 'payments',
+                      group: 'Stripe' as ConnectorGroup,
+                      title: 'Pagamentos (Financeiro)',
+                      icon: <CreditCard size={15} className="text-[var(--brand)]" />,
+                      joinInfo: 'FK: order_id → orders.id · Filtro: payment_status = "paid"',
+                    },
+                  ] as const
+                ).map((rel) => {
+                  const targetTable = allTables.find(
+                    (t) => t.l === table.l && t.g === rel.group && t.name === rel.name
+                  );
+                  const isCurrent = table.name === rel.name;
+                  return (
+                    <button
+                      key={rel.name}
+                      type="button"
+                      disabled={!targetTable || isCurrent}
+                      onClick={() => targetTable && onSelectTable(targetTable.id)}
+                      className={`rounded-lg border p-4 text-left space-y-2 transition-colors ${
+                        isCurrent
+                          ? 'border-[var(--brand)] bg-[var(--brand-subtle)]/70'
+                          : 'border-[var(--border-default)] bg-[var(--bg-canvas)]/55 hover:border-[var(--brand)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--text-primary)]">
+                          {rel.icon}
+                          <span>{rel.title}</span>
+                        </span>
+                        {isCurrent ? (
+                          <span className="text-[11px] font-semibold text-[var(--brand)]">
+                            Atual
+                          </span>
+                        ) : (
+                          <ArrowRight size={13} className="text-[var(--brand)]" />
+                        )}
+                      </div>
+                      <code className="block font-mono-code text-[12.5px] font-semibold text-[var(--text-primary)]">
+                        {rel.group.toLowerCase()}.{rel.name}
+                      </code>
+                      <p className="text-[12px] font-mono-code text-[var(--text-secondary)]">
+                        {rel.joinInfo}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
       )}
 
       {/* TAB 6: CARGA */}
@@ -1577,9 +1785,29 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
         </div>
       )}
 
-      {/* TAB 8: PII & CONTEXTO (Collapsible Advanced Governance Sections) */}
+      {/* TAB 8: PII & CONTEXTO (Collapsible Governance + Final AI Preparation Verification) */}
       {activeTab === 'governance' && (
         <div className="space-y-4">
+          {/* Governance Pillars Separation Notice */}
+          <div className="rounded-xl border border-[var(--border-default)] bg-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[12.5px]">
+            <div className="text-[var(--text-secondary)]">
+              <strong className="text-[var(--text-primary)]">Separação de governança:</strong>{' '}
+              <span className="font-medium text-[var(--text-primary)]">Classificação PII</span>{' '}
+              define sensibilidade e mascaramento ·{' '}
+              <span className="font-medium text-[var(--text-primary)]">Contexto para IA</span>{' '}
+              define o que o agente enxerga ·{' '}
+              <span className="font-medium text-[var(--text-primary)]">Acesso</span> define quem lê
+              na plataforma.
+            </div>
+            <button
+              type="button"
+              onClick={() => onTabChange('access')}
+              className="text-[var(--brand)] font-medium hover:underline whitespace-nowrap"
+            >
+              Ver permissões na aba Acesso →
+            </button>
+          </div>
+
           {/* 8A. Collapsible: Classificação de Dados (PII) */}
           <section
             ref={(el) => {
@@ -1686,7 +1914,7 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
             )}
           </section>
 
-          {/* 8B. Collapsible: Contexto para IA */}
+          {/* 8B. Collapsible: Contexto para IA & Conferência Final */}
           <section
             ref={(el) => {
               govSectionRefs.current.context = el;
@@ -1702,11 +1930,27 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
               <div className="flex items-center gap-3 min-w-0">
                 <Layers size={18} className="text-[var(--brand)] shrink-0" />
                 <div>
-                  <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
-                    Contexto para IA
-                  </h3>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-[15.5px] font-semibold text-[var(--text-primary)]">
+                      Contexto para IA e Conferência Final
+                    </h3>
+                    {exposedPiiCols.length > 0 ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--danger-subtle)] border border-[var(--danger-border)] text-[var(--danger)] text-[11px] font-semibold">
+                        <AlertTriangle size={11} />
+                        {exposedEmailCols.length > 0
+                          ? 'email ativo no contexto'
+                          : `${exposedPiiCols.length} PII ativa`}
+                      </span>
+                    ) : table.aiPrepared ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[var(--success-subtle)] border border-[var(--success-border)] text-[var(--success)] text-[11px] font-semibold">
+                        <CheckCircle2 size={11} />
+                        Preparada
+                      </span>
+                    ) : null}
+                  </div>
                   <p className="text-[12.5px] text-[var(--text-secondary)] tabular-nums mt-0.5">
-                    {inContextCount} de {table.fields.length} colunas visíveis para agentes de IA
+                    {inContextCount} de {table.fields.length} colunas ativas no contexto da IA ·{' '}
+                    {excludedPiiCols.length} PII protegidas fora do contexto
                   </p>
                 </div>
               </div>
@@ -1719,12 +1963,165 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
             </button>
 
             {openGovSections.context && (
-              <div className="border-t border-[var(--border-default)] p-6 space-y-4">
-                <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 flex flex-wrap items-center justify-between gap-4">
-                  <p className="text-[13px] text-[var(--text-secondary)] tabular-nums">
-                    <strong>{inContextCount}</strong> de {table.fields.length} colunas no contexto
-                    da tabela <code className="font-mono-code">{displayTableName(table)}</code>.
-                  </p>
+              <div className="border-t border-[var(--border-default)] p-6 space-y-5">
+                {/* Live Counters Strip */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+                    <div className="text-[12px] font-medium text-[var(--text-secondary)]">
+                      Ativas no contexto da IA
+                    </div>
+                    <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+                      {inContextCount}
+                    </div>
+                    <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
+                      visíveis para prompts e agentes
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5">
+                    <div className="text-[12px] font-medium text-[var(--text-secondary)]">
+                      Fora do contexto
+                    </div>
+                    <div className="mt-1 text-[20px] font-semibold text-[var(--text-primary)] tabular-nums">
+                      {outOfContextCount}
+                    </div>
+                    <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
+                      excluídas do pacote da IA
+                    </div>
+                  </div>
+
+                  <div className="rounded-lg border border-[var(--success-border)] bg-[var(--success-subtle)]/55 p-3.5">
+                    <div className="text-[12px] font-medium text-[var(--success)]">
+                      PII fora do contexto
+                    </div>
+                    <div className="mt-1 text-[20px] font-semibold text-[var(--success)] tabular-nums">
+                      {excludedPiiCols.length}
+                    </div>
+                    <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 truncate">
+                      {excludedPiiCols.length > 0
+                        ? excludedPiiCols.map(({ field }) => field.name).join(', ')
+                        : 'Nenhuma PII excluída'}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`rounded-lg border p-3.5 ${
+                      exposedPiiCols.length > 0
+                        ? 'border-[var(--danger-border)] bg-[var(--danger-subtle)]'
+                        : 'border-[var(--border-default)] bg-[var(--bg-canvas)]'
+                    }`}
+                  >
+                    <div
+                      className={`text-[12px] font-medium ${
+                        exposedPiiCols.length > 0
+                          ? 'text-[var(--danger)]'
+                          : 'text-[var(--text-secondary)]'
+                      }`}
+                    >
+                      PII ativas no contexto
+                    </div>
+                    <div
+                      className={`mt-1 text-[20px] font-semibold tabular-nums ${
+                        exposedPiiCols.length > 0
+                          ? 'text-[var(--danger)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                    >
+                      {exposedPiiCols.length}
+                    </div>
+                    <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5 truncate">
+                      {exposedPiiCols.length > 0
+                        ? exposedPiiCols.map(({ field }) => field.name).join(', ')
+                        : 'Nenhuma PII exposta'}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Blocking Alert if PII (especially email) is still active in AI context */}
+                {exposedPiiCols.length > 0 && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[var(--danger-border)] bg-[var(--danger-subtle)] p-4 flex flex-wrap items-start justify-between gap-4"
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <AlertTriangle size={19} className="text-[var(--danger)] shrink-0 mt-0.5" />
+                      <div className="space-y-1 text-[13px]">
+                        <div className="font-semibold text-[var(--danger)]">
+                          {exposedEmailCols.length > 0
+                            ? `Alerta de bloqueio: ${exposedEmailCols
+                                .map(({ field }) => field.name)
+                                .join(', ')} está classificada como PII, mas ativa no contexto da IA`
+                            : `Alerta de bloqueio: ${exposedPiiCols.length} coluna(s) PII ativa(s) no contexto da IA`}
+                        </div>
+                        <p className="text-[var(--text-primary)] leading-relaxed">
+                          Colunas sensíveis atualmente incluídas:{' '}
+                          <code className="font-mono-code font-semibold bg-white/80 px-1.5 py-0.5 rounded border border-[var(--danger-border)]">
+                            {exposedPiiCols.map(({ field }) => field.name).join(', ')}
+                          </code>
+                          . Remova-as do contexto para liberar a conclusão da preparação para a IA.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {exposedEmailCols.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => onRemovePiiFromContext(true)}
+                          className="h-8 px-3 rounded-lg bg-[var(--danger)] text-white text-[12px] font-semibold hover:brightness-95 whitespace-nowrap"
+                        >
+                          Remover e-mail do contexto
+                        </button>
+                      )}
+                      {exposedPiiCols.length > exposedEmailCols.length && (
+                        <button
+                          type="button"
+                          onClick={() => onRemovePiiFromContext(false)}
+                          className="h-8 px-3 rounded-lg border border-[var(--danger-border)] bg-white text-[var(--danger)] text-[12px] font-semibold hover:bg-red-50 whitespace-nowrap"
+                        >
+                          Remover todas as PII
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Quick Filters & Bulk Controls */}
+                <div className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center bg-[#ede9e1] p-1 rounded-lg text-[12px]">
+                    {(
+                      [
+                        { id: 'all', label: `Todas (${table.fields.length})` },
+                        { id: 'active', label: `Ativas no contexto (${inContextCount})` },
+                        { id: 'inactive', label: `Fora do contexto (${outOfContextCount})` },
+                        {
+                          id: 'pii_excluded',
+                          label: `PII fora do contexto (${excludedPiiCols.length})`,
+                        },
+                        ...(exposedPiiCols.length > 0
+                          ? [
+                              {
+                                id: 'pii_exposed' as const,
+                                label: `PII ativas (${exposedPiiCols.length})`,
+                              },
+                            ]
+                          : []),
+                      ] as const
+                    ).map((flt) => (
+                      <button
+                        key={flt.id}
+                        type="button"
+                        onClick={() => setContextFilter(flt.id)}
+                        className={`px-2.5 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                          contextFilter === flt.id
+                            ? 'bg-white text-[var(--text-primary)] font-semibold shadow-xs'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {flt.label}
+                      </button>
+                    ))}
+                  </div>
 
                   <button
                     type="button"
@@ -1757,56 +2154,222 @@ export const TableWorkspace: React.FC<TableWorkspaceProps> = ({
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-[var(--bg-canvas)] text-[12px] font-semibold text-[var(--text-secondary)] border-b border-[var(--border-default)]">
-                        <th className="py-2.5 pl-4 pr-3">Coluna</th>
+                        <th className="py-2.5 pl-4 pr-3">Coluna & Papel</th>
+                        <th className="py-2.5 px-3">PII</th>
                         <th className="py-2.5 px-3">Descrição</th>
-                        <th className="py-2.5 pl-3 pr-4 text-right">No contexto</th>
+                        <th className="py-2.5 pl-3 pr-4 text-right">No contexto da IA</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-default)] text-[13px]">
-                      {table.fields.map((field, idx) => {
-                        const isPk = idx === 0;
-                        const active = table.on && field.on;
-                        return (
-                          <tr key={field.name} className="hover:bg-[var(--bg-canvas)]/70">
-                            <td className="py-3 pl-4 pr-3">
-                              <div className="flex items-center gap-2">
-                                <code className="font-mono-code font-medium text-[var(--text-primary)]">
-                                  {field.name}
-                                </code>
-                                {isPk && <PrimaryKeyBadge />}
-                              </div>
-                            </td>
-                            <td className="py-3 px-3 text-[13px] text-[var(--text-secondary)] max-w-md truncate">
-                              {field.desc || 'Não informado'}
-                            </td>
-                            <td className="py-3 pl-3 pr-4 text-right">
-                              <div className="inline-flex items-center gap-2.5">
-                                {isPk && (
-                                  <span className="text-[11.5px] text-[var(--brand)] font-medium">
-                                    Obrigatória
+                      {filteredContextColumns.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="py-8 text-center text-[var(--text-secondary)] text-[13px]"
+                          >
+                            Nenhuma coluna corresponde ao filtro selecionado.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredContextColumns.map(({ field, index }) => {
+                          const isPk = index === 0;
+                          const active = table.on && field.on;
+                          const roleInfo = getFieldRoleInfo(table, field, index);
+                          const isExposedPii = !isPk && active && isPiiLevel(field.pii);
+                          return (
+                            <tr
+                              key={field.name}
+                              className={
+                                isExposedPii
+                                  ? 'bg-[var(--danger-subtle)]/55'
+                                  : 'hover:bg-[var(--bg-canvas)]/70'
+                              }
+                            >
+                              <td className="py-3 pl-4 pr-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <code className="font-mono-code font-medium text-[var(--text-primary)]">
+                                    {field.name}
+                                  </code>
+                                  {isPk && <PrimaryKeyBadge compact />}
+                                </div>
+                                <div className="text-[11.5px] text-[var(--text-secondary)] mt-0.5">
+                                  {roleInfo.shortLabel}
+                                </div>
+                              </td>
+                              <td className="py-3 px-3 whitespace-nowrap">
+                                {isPk ? (
+                                  <span className="text-[12px] text-[var(--text-secondary)]">
+                                    —
                                   </span>
+                                ) : (
+                                  <PiiBadge level={field.pii} />
                                 )}
-                                <button
-                                  type="button"
-                                  aria-label={`Contexto de ${field.name}`}
-                                  aria-pressed={active}
-                                  disabled={isPk || !table.on}
-                                  onClick={() => onToggleColContext(idx)}
-                                  className={`w-9 h-5 rounded-full p-0.5 inline-flex items-center transition-colors disabled:opacity-55 disabled:cursor-not-allowed ${
-                                    active
-                                      ? 'bg-[var(--brand)] justify-end'
-                                      : 'bg-[#bbb] justify-start'
-                                  }`}
-                                >
-                                  <span className="w-4 h-4 rounded-full bg-white" />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
+                              </td>
+                              <td className="py-3 px-3 text-[13px] text-[var(--text-secondary)] max-w-md truncate">
+                                {field.desc || 'Não informado'}
+                              </td>
+                              <td className="py-3 pl-3 pr-4 text-right">
+                                <div className="inline-flex items-center gap-2.5">
+                                  {isPk ? (
+                                    <span className="text-[11.5px] text-[var(--brand)] font-medium">
+                                      Obrigatória
+                                    </span>
+                                  ) : isExposedPii ? (
+                                    <span className="text-[11.5px] text-[var(--danger)] font-semibold">
+                                      PII exposta
+                                    </span>
+                                  ) : isPiiLevel(field.pii) ? (
+                                    <span className="text-[11.5px] text-[var(--success)] font-medium">
+                                      Protegida
+                                    </span>
+                                  ) : null}
+                                  <button
+                                    type="button"
+                                    aria-label={`Contexto de ${field.name}`}
+                                    aria-pressed={active}
+                                    disabled={isPk || !table.on}
+                                    onClick={() => onToggleColContext(index)}
+                                    className={`w-9 h-5 rounded-full p-0.5 inline-flex items-center transition-colors disabled:opacity-55 disabled:cursor-not-allowed ${
+                                      active
+                                        ? isExposedPii
+                                          ? 'bg-[var(--danger)] justify-end'
+                                          : 'bg-[var(--brand)] justify-end'
+                                        : 'bg-[#bbb] justify-start'
+                                    }`}
+                                  >
+                                    <span className="w-4 h-4 rounded-full bg-white" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
                     </tbody>
                   </table>
+                </div>
+
+                {/* Pre-completion Checklist & Final Confirmation Trigger */}
+                <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-[14.5px] font-semibold text-[var(--text-primary)]">
+                        Checklist de pré-conclusão para a IA
+                      </h4>
+                      <p className="text-[12.5px] text-[var(--text-secondary)] mt-0.5">
+                        Confira os critérios de governança antes de gerar o pacote final da tabela.
+                      </p>
+                    </div>
+                    {table.aiPrepared && exposedPiiCols.length === 0 && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--success-subtle)] border border-[var(--success-border)] text-[var(--success)] text-[12px] font-semibold">
+                        <CheckCircle2 size={13} />
+                        Preparação salva ({table.aiPreparedAt || 'agora'})
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-[12.5px]">
+                    <div className="rounded-lg border border-[var(--border-default)] bg-white p-3 flex items-start gap-2.5">
+                      {table.on ? (
+                        <CheckCircle2 size={16} className="text-[var(--success)] shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertTriangle size={16} className="text-[var(--warning)] shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          Tabela ativa no contexto da IA
+                        </div>
+                        <p className="text-[var(--text-secondary)] mt-0.5">
+                          {table.on
+                            ? `${inContextCount} colunas habilitadas para consulta pela IA.`
+                            : 'Ative "No contexto" no cabeçalho para concluir.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`rounded-lg border p-3 flex items-start gap-2.5 ${
+                        exposedPiiCols.length > 0
+                          ? 'border-[var(--danger-border)] bg-[var(--danger-subtle)]'
+                          : 'border-[var(--success-border)] bg-[var(--success-subtle)]/55'
+                      }`}
+                    >
+                      {exposedPiiCols.length > 0 ? (
+                        <AlertTriangle size={16} className="text-[var(--danger)] shrink-0 mt-0.5" />
+                      ) : (
+                        <ShieldCheck size={16} className="text-[var(--success)] shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div
+                          className={`font-semibold ${
+                            exposedPiiCols.length > 0
+                              ? 'text-[var(--danger)]'
+                              : 'text-[var(--success)]'
+                          }`}
+                        >
+                          Exclusão de e-mail e PII
+                        </div>
+                        <p className="text-[var(--text-primary)] mt-0.5">
+                          {exposedPiiCols.length > 0
+                            ? `Bloqueado: ${exposedPiiCols
+                                .map(({ field }) => field.name)
+                                .join(', ')} ainda está no contexto.`
+                            : `Garantido: ${excludedPiiCols.length} colunas PII fora do contexto.`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[var(--border-default)] bg-white p-3 flex items-start gap-2.5">
+                      <CheckCircle2 size={16} className="text-[var(--success)] shrink-0 mt-0.5" />
+                      <div>
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          Papéis e chaves mapeados
+                        </div>
+                        <p className="text-[var(--text-secondary)] mt-0.5">
+                          Chaves primárias, ligações e status identificados na tabela.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-[var(--border-default)] bg-white p-3 flex items-start gap-2.5">
+                      {pendingColsCount === 0 ? (
+                        <CheckCircle2 size={16} className="text-[var(--success)] shrink-0 mt-0.5" />
+                      ) : (
+                        <Sparkles size={16} className="text-[var(--ai)] shrink-0 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="font-semibold text-[var(--text-primary)]">
+                          Descrições revisadas
+                        </div>
+                        <p className="text-[var(--text-secondary)] mt-0.5 tabular-nums">
+                          {confirmedColsCount} de {table.fields.length} confirmadas
+                          {pendingColsCount > 0
+                            ? ` · ${pendingColsCount} pendente(s) de revisão humana`
+                            : ' · revisão completa'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-default)]">
+                    <span className="text-[12px] text-[var(--text-secondary)]">
+                      {exposedPiiCols.length > 0
+                        ? 'Remova as colunas PII do contexto acima para habilitar a conclusão.'
+                        : !table.on
+                        ? 'Ative a tabela no contexto para visualizar e salvar o pacote final.'
+                        : 'Tudo pronto para revisar o resumo exato que a IA receberá.'}
+                    </span>
+
+                    <button
+                      type="button"
+                      disabled={!table.on || exposedPiiCols.length > 0}
+                      onClick={onOpenAiPrepModal}
+                      className="h-9 px-4 rounded-lg bg-[var(--brand)] text-white text-[13px] font-medium inline-flex items-center gap-2 hover:brightness-95 disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap"
+                    >
+                      <CheckCircle2 size={15} />
+                      Concluir preparação para a IA
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

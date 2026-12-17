@@ -5,6 +5,7 @@ import { CatalogTree } from './components/CatalogTree';
 import { GroupWorkspace } from './components/GroupWorkspace';
 import { HeaderBar, LeftNavRail } from './components/HeaderAndNav';
 import {
+  AiPrepSummaryModal,
   CommandPaletteModal,
   ConfirmModal,
   EditModal,
@@ -14,12 +15,15 @@ import {
 import { TableWorkspace } from './components/TableWorkspace';
 import {
   buildInitialTables,
+  CONNECTOR_GROUPS,
   createTableItem,
   displayTableName,
   getFieldAiReason,
   getMetaAiReason,
   getPendingCount,
   getTableDiscrepancies,
+  isEmailFieldName,
+  isPiiLevel,
   META_LABELS,
 } from './data/catalogSeed';
 import {
@@ -61,7 +65,18 @@ export default function App() {
   const [selectedColIndex, setSelectedColIndex] = useState<number | null>(null);
 
   const [openNodes, setOpenNodes] = useState<Set<string>>(
-    () => new Set(['Raw', 'RawClickUp', 'RawHubSpot', 'CleanHubSpot', 'CleanClickUp'])
+    () =>
+      new Set([
+        'Raw',
+        'RawHubSpot',
+        'RawShopify',
+        'RawStripe',
+        'RawClickUp',
+        'CleanHubSpot',
+        'CleanShopify',
+        'CleanStripe',
+        'CleanClickUp',
+      ])
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsed, setCollapsed] = useState(false);
@@ -73,6 +88,7 @@ export default function App() {
   const [confirmState, setConfirmState] = useState<ConfirmationModalState | null>(null);
   const [editModal, setEditModal] = useState<EditModalConfig | null>(null);
   const [grantModalOpen, setGrantModalOpen] = useState(false);
+  const [aiPrepModalOpen, setAiPrepModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -93,12 +109,16 @@ export default function App() {
       return;
     }
     const [l, g, n, i] = hash.split('/');
-    if ((l === 'Raw' || l === 'Clean') && (g === 'HubSpot' || g === 'ClickUp')) {
+    if (
+      (l === 'Raw' || l === 'Clean') &&
+      CONNECTOR_GROUPS.includes(g as ConnectorGroup)
+    ) {
+      const group = g as ConnectorGroup;
       setActiveLayer(l);
-      setActiveGroup(g);
-      setOpenNodes((prev) => new Set([...prev, l, `${l}${g}`]));
+      setActiveGroup(group);
+      setOpenNodes((prev) => new Set([...prev, l, `${l}${group}`]));
       if (n) {
-        const found = tables.find((t) => t.l === l && t.g === g && t.name === n);
+        const found = tables.find((t) => t.l === l && t.g === group && t.name === n);
         if (found) {
           setCurrentTableId(found.id);
           setMode('table');
@@ -506,6 +526,7 @@ export default function App() {
   const handleChangeColPii = (colIdx: number, pii: PiiLevel) => {
     updateCurrentTable((t) => ({
       ...t,
+      aiPrepared: false,
       fields: t.fields.map((f, i) => (i === colIdx ? { ...f, pii } : f)),
     }));
   };
@@ -514,8 +535,44 @@ export default function App() {
     if (colIdx === 0) return;
     updateCurrentTable((t) => ({
       ...t,
+      aiPrepared: false,
       fields: t.fields.map((f, i) => (i === colIdx ? { ...f, on: !f.on } : f)),
     }));
+  };
+
+  const handleRemovePiiFromContext = (emailOnly: boolean) => {
+    if (!currentTable) return;
+    const removedNames: string[] = [];
+    updateCurrentTable((t) => ({
+      ...t,
+      aiPrepared: false,
+      fields: t.fields.map((f, i) => {
+        if (i === 0) return f;
+        const matches = isPiiLevel(f.pii) && f.on && (!emailOnly || isEmailFieldName(f.name));
+        if (matches) {
+          removedNames.push(f.name);
+          return { ...f, on: false };
+        }
+        return f;
+      }),
+    }));
+    if (removedNames.length > 0) {
+      showToast(
+        `${removedNames.join(', ')} ${
+          removedNames.length === 1 ? 'removida' : 'removidas'
+        } do contexto da IA`
+      );
+    }
+  };
+
+  const handleConfirmAiPrep = () => {
+    if (!currentTable) return;
+    updateCurrentTable((t) => ({
+      ...t,
+      aiPrepared: true,
+      aiPreparedAt: 'agora',
+    }));
+    showToast(`Preparação de ${displayTableName(currentTable)} para a IA concluída`);
   };
 
   const handleBulkColContext = (turnOn: boolean) => {
@@ -539,6 +596,7 @@ export default function App() {
         updateCurrentTable((t) => ({
           ...t,
           on: true,
+          aiPrepared: false,
           fields: t.fields.map((f, idx) => ({ ...f, on: idx === 0 || turnOn })),
         }));
         if (!turnOn) {
@@ -714,7 +772,10 @@ export default function App() {
                 Explore e gerencie os metadados de suas tabelas e fontes de dados.
               </p>
               <p className="text-[13px] text-[var(--text-secondary)] tabular-nums pt-1">
-                <b className="text-[var(--text-primary)] font-semibold">2</b> conectores ·{' '}
+                <b className="text-[var(--text-primary)] font-semibold">
+                  {CONNECTOR_GROUPS.length}
+                </b>{' '}
+                conectores ·{' '}
                 <b className="text-[var(--text-primary)] font-semibold">{summaryStats.rawTotal}</b>{' '}
                 tabelas raw ({summaryStats.rawContext} no contexto · {summaryStats.rawWithData} com
                 dados) ·{' '}
@@ -804,7 +865,7 @@ export default function App() {
               onGovernanceSubTabChange={setGovernanceSubTab}
               onSelectColIndex={setSelectedColIndex}
               onToggleTableContext={() =>
-                updateCurrentTable((t) => ({ ...t, on: !t.on }))
+                updateCurrentTable((t) => ({ ...t, on: !t.on, aiPrepared: false }))
               }
               onSync={handleSync}
               onAcceptMeta={handleAcceptMeta}
@@ -818,6 +879,8 @@ export default function App() {
               onChangeColPii={handleChangeColPii}
               onToggleColContext={handleToggleColContext}
               onBulkColContext={handleBulkColContext}
+              onRemovePiiFromContext={handleRemovePiiFromContext}
+              onOpenAiPrepModal={() => setAiPrepModalOpen(true)}
               onOpenGrantModal={() => setGrantModalOpen(true)}
               onRevokeRule={handleRevokeRule}
               onUpdateLoadDraft={(incremental, cursor) =>
@@ -860,6 +923,12 @@ export default function App() {
         }
         onClose={() => setGrantModalOpen(false)}
         onGrant={handleGrantRule}
+      />
+      <AiPrepSummaryModal
+        open={aiPrepModalOpen}
+        table={currentTable}
+        onClose={() => setAiPrepModalOpen(false)}
+        onConfirm={handleConfirmAiPrep}
       />
 
       {/* Toast */}
