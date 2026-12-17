@@ -1,0 +1,814 @@
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"/><title>03. Design System</title><meta name="data-notion-page-icon" content="🎨"/><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ctext%20y%3D%22.9em%22%20font-size%3D%2290%22%3E%F0%9F%8E%A8%3C%2Ftext%3E%3C%2Fsvg%3E"/><style>
+/* cspell:disable-file */
+/* webkit printing magic: print all background colors */
+html {
+	-webkit-print-color-adjust: exact;
+}
+* {
+	box-sizing: border-box;
+	-webkit-print-color-adjust: exact;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+}
+@media only screen {
+	body {
+		margin: 2em auto;
+		max-width: 900px;
+		color: rgb(55, 53, 47);
+	}
+}
+
+body {
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+a,
+a.visited {
+	color: inherit;
+	text-decoration: underline;
+}
+
+.pdf-relative-link-path {
+	font-size: 80%;
+	color: #444;
+}
+
+h1,
+h2,
+h3 {
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+	font-weight: 600;
+	margin-bottom: 0;
+}
+
+/* Override strong tags inside headings to maintain consistent weight */
+h1 strong,
+h2 strong,
+h3 strong {
+	font-weight: 600;
+}
+
+.page-title {
+	font-size: 2.5rem;
+	font-weight: 700;
+	margin-top: 0;
+	margin-bottom: 0.75em;
+}
+
+h1 {
+	font-size: 1.875rem;
+	margin-top: 1.875rem;
+}
+
+h2 {
+	font-size: 1.5rem;
+	margin-top: 1.5rem;
+}
+
+h3 {
+	font-size: 1.25rem;
+	margin-top: 1.25rem;
+}
+
+.source {
+	border: 1px solid #ddd;
+	border-radius: 3px;
+	padding: 1.5em;
+	word-break: break-all;
+}
+
+.callout {
+	border-radius: 10px;
+	padding: 1rem;
+	/* Paint a complete callout box on every PDF page fragment. */
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+/* For default-background callouts, render the border outline. */
+.callout.block-color-default_background {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+figure {
+	margin: 1.25em 0;
+	page-break-inside: avoid;
+}
+
+/*
+ * Toggles and callouts hold arbitrary content, so they can easily be taller
+ * than a page. They must stay breakable: avoiding breaks inside them makes
+ * Chromium push the whole block onto the next page, which leaves the previous
+ * page mostly empty before every long toggle.
+ */
+details,
+aside {
+	margin: 1.25em 0;
+}
+
+/* Keep a toggle's title on the same page as the start of its content. */
+summary {
+	page-break-after: avoid;
+	break-after: avoid;
+}
+
+/*
+ * Toggle headings render as <h1/h2/h3 style="display:inline-block"> inside
+ * <summary>. Without this reset, the heading's margin-top pushes it below the
+ * ::marker (▼), so the triangle and the title appear on separate lines.
+ */
+summary h1,
+summary h2,
+summary h3,
+summary h4 {
+	margin-top: 0;
+}
+
+figcaption {
+	opacity: 0.5;
+	font-size: 85%;
+	margin-top: 0.5em;
+}
+
+mark {
+	background-color: transparent;
+}
+
+.indented {
+	padding-left: 1.5em;
+}
+
+hr {
+	background: transparent;
+	display: block;
+	width: 100%;
+	height: 1px;
+	visibility: visible;
+	border: none;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+img {
+	max-width: 100%;
+}
+
+@media only print {
+	img {
+		max-height: 100vh;
+		object-fit: contain;
+	}
+
+	table.collection-content {
+		width: 100%;
+		table-layout: fixed;
+	}
+
+	table.collection-content th,
+	table.collection-content td {
+		overflow-wrap: anywhere;
+	}
+
+	table.collection-content td > .user,
+	table.collection-content td > time {
+		white-space: pre-wrap;
+	}
+}
+
+@page {
+	margin: 1in;
+}
+
+.collection-content-wrapper {
+	overflow-x: auto;
+}
+
+@media only print {
+	.collection-content-wrapper {
+		overflow-x: visible;
+	}
+}
+
+.collection-content {
+	font-size: 0.875rem;
+}
+
+.collection-content td {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.column-list {
+	display: flex;
+	gap: 46px;
+}
+
+.column {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.column > *:first-child {
+	margin-top: 0;
+}
+
+.table_of_contents-item {
+	display: block;
+	font-size: 0.875rem;
+	line-height: 1.3;
+	padding-inline: 0.125rem;
+	padding-block: 0.375rem;
+}
+
+.table_of_contents-indent-1 {
+	margin-left: 1.5rem;
+}
+
+.table_of_contents-indent-2 {
+	margin-left: 3rem;
+}
+
+.table_of_contents-indent-3 {
+	margin-left: 4.5rem;
+}
+
+.table_of_contents-link {
+	text-decoration: none;
+	opacity: 0.7;
+	border-bottom: 1px solid rgba(55, 53, 47, 0.18);
+}
+
+table,
+th,
+td {
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+table {
+	border-collapse: collapse;
+	border-left: none;
+	border-right: none;
+}
+
+th,
+td {
+	font-weight: normal;
+	padding: 0.25em 0.5em;
+	line-height: 1.5;
+	min-height: 1.5em;
+	text-align: left;
+}
+
+th {
+	color: rgba(55, 53, 47, 0.6);
+}
+
+ol,
+ul {
+	margin: 0;
+	margin-block-start: 0.6em;
+	margin-block-end: 0.6em;
+}
+
+li > ol:first-child,
+li > ul:first-child {
+	margin-block-start: 0.6em;
+}
+
+ul > li {
+	list-style: disc;
+}
+
+ul.to-do-list {
+	padding-inline-start: 0;
+}
+
+ul.to-do-list > li {
+	list-style: none;
+}
+
+.to-do-children-checked {
+	text-decoration: line-through;
+	opacity: 0.375;
+}
+
+ul.toggle > li {
+	list-style: none;
+}
+
+ul {
+	padding-inline-start: 1.7em;
+}
+
+ul > li {
+	padding-left: 0.1em;
+}
+
+ol {
+	padding-inline-start: 1.6em;
+}
+
+ol.numbered-list.numbered-list-digits-2 {
+	padding-inline-start: 2em;
+}
+
+ol.numbered-list.numbered-list-digits-3plus {
+	padding-inline-start: 2.4em;
+}
+
+ol > li {
+	padding-left: 0.2em;
+}
+
+.mono ol {
+	padding-inline-start: 2em;
+}
+
+.mono ol > li {
+	text-indent: -0.4em;
+}
+
+.toggle {
+	padding-inline-start: 0em;
+	list-style-type: none;
+}
+
+/* Indent toggle children */
+.toggle > li > details {
+	padding-left: 1.7em;
+}
+
+.toggle > li > details > summary {
+	margin-left: -1.1em;
+}
+
+.selected-value {
+	display: inline-block;
+	padding: 0 0.5em;
+	background: rgba(206, 205, 202, 0.5);
+	border-radius: 3px;
+	margin-right: 0.5em;
+	margin-top: 0.3em;
+	margin-bottom: 0.3em;
+	white-space: nowrap;
+}
+
+.collection-title {
+	display: inline-block;
+	margin-right: 1em;
+}
+
+.page-description {
+	margin-bottom: 2em;
+}
+
+.simple-table {
+	margin-top: 1em;
+	font-size: 0.875rem;
+	empty-cells: show;
+}
+.simple-table td {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table th {
+	height: 29px;
+	min-width: 120px;
+}
+
+.simple-table-header-color {
+	background: rgb(247, 246, 243);
+	color: black;
+}
+.simple-table-header {
+	font-weight: 500;
+}
+
+time {
+	opacity: 0.5;
+}
+
+.icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 1.2em;
+	max-height: 1.2em;
+	text-decoration: none;
+	vertical-align: text-bottom;
+	margin-right: 0.5em;
+}
+
+/*
+ * Render emoji icons using a ::before pseudo-element to keep the glyph
+ * out of the DOM textContent traversal. This avoids double-rendering icons
+ * in callouts and page titles.
+ * NOTE(slim/html-export-pseudo-icons): I can't tagref this because it will
+ * flag as a duplicate tag after codegen.
+ */
+.icon[data-emoji]::before {
+	content: attr(data-emoji);
+}
+
+img.icon {
+	border-radius: 3px;
+}
+
+.callout img.notion-static-icon {
+	width: 1em;
+	height: 1em;
+}
+
+.callout p {
+	margin: 0;
+}
+
+.callout h1,
+.callout h2,
+.callout h3 {
+	margin: 0 0 0.6rem;
+}
+
+.user-icon {
+	width: 1.5em;
+	height: 1.5em;
+	border-radius: 100%;
+	margin-right: 0.5rem;
+}
+
+.user-icon-inner {
+	font-size: 0.8em;
+}
+
+.text-icon {
+	border: 1px solid #000;
+	text-align: center;
+}
+
+.page-cover-image {
+	display: block;
+	object-fit: cover;
+	width: 100%;
+	max-height: 30vh;
+}
+
+.page-header-icon {
+	font-size: 3rem;
+	margin-bottom: 1rem;
+}
+
+.page-header-icon-with-cover {
+	margin-top: -0.72em;
+	margin-left: 0.07em;
+}
+
+.page-header-icon img {
+	border-radius: 3px;
+}
+
+.link-to-page {
+	margin: 1em 0;
+	padding: 0;
+	border: none;
+	font-weight: 500;
+}
+
+p > .user {
+	opacity: 0.5;
+}
+
+td > .user,
+td > time {
+	white-space: nowrap;
+}
+
+input[type="checkbox"] {
+	margin-right: 0.4em;
+	vertical-align: middle;
+}
+
+p {
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.image {
+	border: none;
+	margin: 1.5em 0;
+	padding: 0;
+	border-radius: 0;
+	text-align: center;
+}
+
+.code,
+code {
+	background: rgba(135, 131, 120, 0.15);
+	border-radius: 3px;
+	padding: 0.2em 0.4em;
+	border-radius: 3px;
+	font-size: 85%;
+	tab-size: 2;
+}
+
+code {
+	color: #eb5757;
+}
+
+.code {
+	padding: 1.5em 1em;
+}
+
+.code-wrap {
+	white-space: pre-wrap;
+	word-break: break-all;
+}
+
+.code > code {
+	background: none;
+	padding: 0;
+	font-size: 100%;
+	color: inherit;
+}
+
+blockquote {
+	font-size: 1em;
+	margin: 1em 0;
+	padding-left: 1em;
+	border-left: 3px solid rgb(55, 53, 47);
+}
+
+blockquote.quote-large {
+	font-size: 1.25em;
+}
+
+.bookmark {
+	text-decoration: none;
+	max-height: 8em;
+	padding: 0;
+	display: flex;
+	width: 100%;
+	align-items: stretch;
+}
+
+a.bookmark {
+	max-height: none;
+	overflow: hidden;
+}
+
+.bookmark-title {
+	font-size: 0.85em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	height: 1.75em;
+	white-space: nowrap;
+}
+
+.bookmark-text {
+	display: flex;
+	flex-direction: column;
+}
+
+.bookmark-info {
+	flex: 4 1 180px;
+	min-width: 0;
+	padding: 12px 14px 14px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.bookmark-image {
+	width: 33%;
+	flex: 1 1 180px;
+	min-width: 0;
+	/* Let the text set the card height, not the cover's intrinsic size. */
+	contain: size;
+	object-fit: cover;
+	border-radius: 1px;
+}
+
+.bookmark-description {
+	color: rgba(55, 53, 47, 0.6);
+	font-size: 0.75em;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+.bookmark-href {
+	font-size: 0.75em;
+	margin-top: 0.25em;
+}
+
+.bookmark-info > .bookmark-href {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tab {
+	margin: 1.25em 0;
+	padding-inline: 1rem;
+	border: 1px solid rgba(55, 53, 47, 0.09);
+}
+
+.sans { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol"; }
+.code { font-family: "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace; }
+.serif { font-family: Lyon-Text, Georgia, ui-serif, serif; }
+.mono { font-family: iawriter-mono, Nitti, Menlo, Courier, monospace; }
+.pdf .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK JP'; }
+.pdf:lang(zh-CN) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK SC'; }
+.pdf:lang(zh-TW) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK TC'; }
+.pdf:lang(ko-KR) .sans { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", "Noto Sans Arabic", "Noto Sans Hebrew", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol", 'Twemoji', 'Noto Color Emoji', 'Noto Sans CJK KR'; }
+.pdf .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .code { font-family: Source Code Pro, "SFMono-Regular", Menlo, Consolas, "PT Mono", "Liberation Mono", Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.pdf .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK JP'; }
+.pdf:lang(zh-CN) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK SC'; }
+.pdf:lang(zh-TW) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK TC'; }
+.pdf:lang(ko-KR) .serif { font-family: PT Serif, Lyon-Text, Georgia, ui-serif, serif, 'Twemoji', 'Noto Color Emoji', 'Noto Serif CJK KR'; }
+.pdf .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK JP'; }
+.pdf:lang(zh-CN) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK SC'; }
+.pdf:lang(zh-TW) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK TC'; }
+.pdf:lang(ko-KR) .mono { font-family: PT Mono, iawriter-mono, Nitti, Menlo, Courier, monospace, 'Twemoji', 'Noto Color Emoji', 'Noto Sans Mono CJK KR'; }
+.highlight-default {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.highlight-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.highlight-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.highlight-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.highlight-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.highlight-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.highlight-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.highlight-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.highlight-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.highlight-default_background {
+	color: rgba(44, 44, 43, 1);
+}
+.highlight-gray_background {
+	background: rgba(42, 28, 0, 0.07);
+}
+.highlight-brown_background {
+	background: rgba(139, 46, 0, 0.086);
+}
+.highlight-orange_background {
+	background: rgba(224, 101, 1, 0.129);
+}
+.highlight-yellow_background {
+	background: rgba(211, 168, 0, 0.137);
+}
+.highlight-teal_background {
+	background: rgba(0, 100, 45, 0.09);
+}
+.highlight-blue_background {
+	background: rgba(0, 124, 215, 0.094);
+}
+.highlight-purple_background {
+	background: rgba(102, 0, 178, 0.078);
+}
+.highlight-pink_background {
+	background: rgba(197, 0, 93, 0.086);
+}
+.highlight-red_background {
+	background: rgba(223, 22, 0, 0.094);
+}
+.block-color-default {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray {
+	color: rgba(125, 122, 117, 1);
+	fill: rgba(125, 122, 117, 1);
+}
+.block-color-brown {
+	color: rgba(159, 118, 90, 1);
+	fill: rgba(159, 118, 90, 1);
+}
+.block-color-orange {
+	color: rgba(210, 123, 45, 1);
+	fill: rgba(210, 123, 45, 1);
+}
+.block-color-yellow {
+	color: rgba(203, 148, 52, 1);
+	fill: rgba(203, 148, 52, 1);
+}
+.block-color-teal {
+	color: rgba(80, 148, 110, 1);
+	fill: rgba(80, 148, 110, 1);
+}
+.block-color-blue {
+	color: rgba(56, 125, 201, 1);
+	fill: rgba(56, 125, 201, 1);
+}
+.block-color-purple {
+	color: rgba(154, 107, 180, 1);
+	fill: rgba(154, 107, 180, 1);
+}
+.block-color-pink {
+	color: rgba(193, 76, 138, 1);
+	fill: rgba(193, 76, 138, 1);
+}
+.block-color-red {
+	color: rgba(207, 81, 72, 1);
+	fill: rgba(207, 81, 72, 1);
+}
+.block-color-default_background {
+	color: inherit;
+	fill: inherit;
+}
+.block-color-gray_background {
+	background: rgba(240, 239, 237, 1);
+}
+.block-color-brown_background {
+	background: rgba(245, 237, 233, 1);
+}
+.block-color-orange_background {
+	background: rgba(251, 235, 222, 1);
+}
+.block-color-yellow_background {
+	background: rgba(249, 243, 220, 1);
+}
+.block-color-teal_background {
+	background: rgba(232, 241, 236, 1);
+}
+.block-color-blue_background {
+	background: rgba(229, 242, 252, 1);
+}
+.block-color-purple_background {
+	background: rgba(243, 235, 249, 1);
+}
+.block-color-pink_background {
+	background: rgba(250, 233, 241, 1);
+}
+.block-color-red_background {
+	background: rgba(252, 233, 231, 1);
+}
+.select-value-color-default { background-color: rgba(42, 28, 0, 0.07); }
+.select-value-color-gray { background-color: rgba(28, 19, 1, 0.11); }
+.select-value-color-brown { background-color: rgba(127, 51, 0, 0.156); }
+.select-value-color-orange { background-color: rgba(196, 88, 0, 0.203); }
+.select-value-color-yellow { background-color: rgba(209, 156, 0, 0.282); }
+.select-value-color-green { background-color: rgba(0, 96, 38, 0.156); }
+.select-value-color-blue { background-color: rgba(0, 118, 217, 0.203); }
+.select-value-color-purple { background-color: rgba(92, 0, 163, 0.141); }
+.select-value-color-pink { background-color: rgba(183, 0, 78, 0.152); }
+.select-value-color-red { background-color: rgba(206, 24, 0, 0.164); }
+
+.checkbox {
+	display: inline-flex;
+	vertical-align: text-bottom;
+	width: 16;
+	height: 16;
+	background-size: 16px;
+	margin-left: 2px;
+	margin-right: 5px;
+}
+
+.checkbox-on {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%2358A9D7%22%2F%3E%0A%3Cpath%20d%3D%22M6.71429%2012.2852L14%204.9995L12.7143%203.71436L6.71429%209.71378L3.28571%206.2831L2%207.57092L6.71429%2012.2852Z%22%20fill%3D%22white%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+
+.checkbox-off {
+	background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%0A%3Crect%20x%3D%220.75%22%20y%3D%220.75%22%20width%3D%2214.5%22%20height%3D%2214.5%22%20fill%3D%22white%22%20stroke%3D%22%2336352F%22%20stroke-width%3D%221.5%22%2F%3E%0A%3C%2Fsvg%3E");
+}
+	
+</style><style>@import url('https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex-swap.min.css')</style></head><body><article id="4394d0d3-9c80-8173-b104-d9ed63d8d489" class="page sans" data-notion-page-icon="🎨"><header><div class="page-header-icon undefined"><span class="icon" data-emoji="🎨"></span></div><h1 class="page-title" dir="auto">03. Design System</h1><p class="page-description" dir="auto"></p></header><div class="page-body"><h2 id="4394d0d3-9c80-81c8-a8f1-ede1847472c1" class="" dir="auto">Objetivo</h2><p id="4394d0d3-9c80-81b5-a380-f366e5a173a2" class="" dir="auto">Definir uma base visual e funcional reutilizável para as quatro telas da proposta de UX, preservando a identidade reconhecível da demonstração Strattum e melhorando a consistência da revisão assistida.</p><h2 id="4394d0d3-9c80-8121-8667-fe68e475a9de" class="" dir="auto">Direção visual</h2><p id="4394d0d3-9c80-8181-bad4-ccfa0d89d266" class="" dir="auto"><strong>Direção:</strong> produto B2B de dados, com interface neutra, densa e orientada à leitura; azul para navegação e ações principais; violeta reservado à identificação de recursos e sugestões da IA.</p><p id="4394d0d3-9c80-81e2-969f-ddaeb75f2956" class="" dir="auto">A proposta mantém a linguagem visual observada no HTML original: fundo quente claro, superfícies brancas, bordas discretas, tipografia sans-serif, código em fonte monoespaçada e poucos acentos de cor. Os valores abaixo foram extraídos do CSS da demonstração quando indicados como existentes. Novos tokens semânticos são propostas para completar os estados necessários ao fluxo.</p><h2 id="4394d0d3-9c80-8195-a6bf-ca06c481751d" class="" dir="auto">1. Tokens</h2><h3 id="4394d0d3-9c80-81ee-b859-cfe786b9ddcf" class="" dir="auto">Cores</h3><table id="4394d0d3-9c80-8139-a94b-d28ecdce2366" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-817a-b94b-d9a017b850e6" dir="ltr"><th id="E]DM" class="simple-table-header-color simple-table-header">Token</th><th id="OI{`" class="simple-table-header-color simple-table-header">Valor</th><th id="ZU;C" class="simple-table-header-color simple-table-header">Origem / uso</th></tr></thead><tbody><tr id="4394d0d3-9c80-81db-870e-eae897fee0aa" dir="ltr"><td id="E]DM" class=""><code>color.canvas</code></td><td id="OI{`" class=""><code>#F9F8F6</code></td><td id="ZU;C" class="">Existente — fundo da aplicação.</td></tr><tr id="4394d0d3-9c80-81a2-b1a8-c4b57d647966" dir="ltr"><td id="E]DM" class=""><code>color.surface</code></td><td id="OI{`" class=""><code>#FFFFFF</code></td><td id="ZU;C" class="">Existente — painéis, tabelas e campos.</td></tr><tr id="4394d0d3-9c80-81be-91ee-fa147fa7ac9d" dir="ltr"><td id="E]DM" class=""><code>color.border</code></td><td id="OI{`" class=""><code>#E7E3DC</code></td><td id="ZU;C" class="">Existente — divisórias e contornos.</td></tr><tr id="4394d0d3-9c80-8150-aca4-f18d2ce8bd12" dir="ltr"><td id="E]DM" class=""><code>color.text.primary</code></td><td id="OI{`" class=""><code>#1C1B19</code></td><td id="ZU;C" class="">Existente — texto principal.</td></tr><tr id="4394d0d3-9c80-812a-83f1-cbfc229adb90" dir="ltr"><td id="E]DM" class=""><code>color.text.secondary</code></td><td id="OI{`" class=""><code>#6B6863</code></td><td id="ZU;C" class="">Existente — descrições e metadados.</td></tr><tr id="4394d0d3-9c80-8170-89f9-d5cc33f9c136" dir="ltr"><td id="E]DM" class=""><code>color.brand</code></td><td id="OI{`" class=""><code>#303AD4</code></td><td id="ZU;C" class="">Existente — ação primária, seleção e foco.</td></tr><tr id="4394d0d3-9c80-8104-8556-f627a7ff25a1" dir="ltr"><td id="E]DM" class=""><code>color.brand.subtle</code></td><td id="OI{`" class=""><code>#F0F0FB</code></td><td id="ZU;C" class="">Existente — fundos de destaque azul.</td></tr><tr id="4394d0d3-9c80-81e7-81a8-f7f7a1234e84" dir="ltr"><td id="E]DM" class=""><code>color.ai</code></td><td id="OI{`" class=""><code>#7228D5</code></td><td id="ZU;C" class="">Existente — identificação da IA.</td></tr><tr id="4394d0d3-9c80-81af-bcb6-d6799335730d" dir="ltr"><td id="E]DM" class=""><code>color.ai.subtle</code></td><td id="OI{`" class=""><code>#F5F3FF</code></td><td id="ZU;C" class="">Existente — superfície de sugestão.</td></tr><tr id="4394d0d3-9c80-81fb-acec-e4e9434f2134" dir="ltr"><td id="E]DM" class=""><code>color.hover</code></td><td id="OI{`" class=""><code>#F2F1EE</code></td><td id="ZU;C" class="">Existente — hover neutro.</td></tr><tr id="4394d0d3-9c80-8187-979e-f9f582c482d7" dir="ltr"><td id="E]DM" class=""><code>color.info.subtle</code></td><td id="OI{`" class=""><code>#ECF4FF</code></td><td id="ZU;C" class="">Existente — seleção na árvore.</td></tr><tr id="4394d0d3-9c80-8180-b0b8-d0572e7d2993" dir="ltr"><td id="E]DM" class=""><code>color.success</code></td><td id="OI{`" class=""><code>#15803D</code></td><td id="ZU;C" class="">Proposto — confirmação e estado concluído.</td></tr><tr id="4394d0d3-9c80-8177-bc3e-f6ede6e114c9" dir="ltr"><td id="E]DM" class=""><code>color.warning</code></td><td id="OI{`" class=""><code>#A16207</code></td><td id="ZU;C" class="">Proposto — atenção e divergência a revisar.</td></tr><tr id="4394d0d3-9c80-81e8-af08-cd0fcdc8da39" dir="ltr"><td id="E]DM" class=""><code>color.danger</code></td><td id="OI{`" class=""><code>#B42318</code></td><td id="ZU;C" class="">Proposto — erro e ação destrutiva.</td></tr></tbody></table><p id="4394d0d3-9c80-810d-bd0b-df5198b2210b" class="" dir="auto"><strong>Regra de uso:</strong> não usar violeta como cor de sucesso ou de confirmação humana. A cor violeta identifica conteúdo produzido pela IA; azul identifica navegação/ação do produto; cores de estado comunicam resultado ou risco.</p><h3 id="4394d0d3-9c80-81c2-88cd-e7d0a9efca0a" class="" dir="auto">Tipografia</h3><table id="4394d0d3-9c80-81e7-9ceb-e7baf44287df" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-81fd-9b6f-fc0ebbeb5aac" dir="ltr"><th id="Z;AM" class="simple-table-header-color simple-table-header">Uso</th><th id="S]@H" class="simple-table-header-color simple-table-header">Especificação</th></tr></thead><tbody><tr id="4394d0d3-9c80-81fe-9fc8-ce555be16f78" dir="ltr"><td id="Z;AM" class="">Família de interface</td><td id="S]@H" class="">Inter, com fallback para system-ui / sans-serif.</td></tr><tr id="4394d0d3-9c80-8194-98be-cee0f2d58470" dir="ltr"><td id="Z;AM" class="">Texto padrão</td><td id="S]@H" class="">13 px / 20 px, conforme base existente.</td></tr><tr id="4394d0d3-9c80-81f1-9973-fc43b501f61f" dir="ltr"><td id="Z;AM" class="">Texto de navegação e controles</td><td id="S]@H" class="">14 px / 20 px.</td></tr><tr id="4394d0d3-9c80-81cd-9929-e436c11445e9" dir="ltr"><td id="Z;AM" class="">Título de página</td><td id="S]@H" class="">20 px / 30 px.</td></tr><tr id="4394d0d3-9c80-816b-a45e-c0a46311fa04" dir="ltr"><td id="Z;AM" class="">Título de painel</td><td id="S]@H" class="">16 px / 24 px, semibold.</td></tr><tr id="4394d0d3-9c80-81a7-91f6-de61c70ed4b3" dir="ltr"><td id="Z;AM" class="">Metadados e rótulos</td><td id="S]@H" class="">11–12 px; usar caixa alta e espaçamento entre letras apenas em rótulos curtos.</td></tr><tr id="4394d0d3-9c80-812c-b768-e9a50c2bbea1" dir="ltr"><td id="Z;AM" class="">Identificadores e valores técnicos</td><td id="S]@H" class="">Menlo ou fonte monoespaçada equivalente.</td></tr></tbody></table><p id="4394d0d3-9c80-814c-83ac-c3ccdbb0deed" class="" dir="auto">Evitar usar caixa alta em textos longos, descrições ou instruções. Não depender apenas de tamanho ou peso para diferenciar estados.</p><h3 id="4394d0d3-9c80-812a-afd0-d62cb2624f8a" class="" dir="auto">Espaçamento, dimensões e forma</h3><table id="4394d0d3-9c80-815e-9a43-c5ec175c96a7" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-8182-9729-e01608763446" dir="ltr"><th id="?@f&lt;" class="simple-table-header-color simple-table-header">Token</th><th id="f`E~" class="simple-table-header-color simple-table-header">Valor proposto</th><th id="QQnw" class="simple-table-header-color simple-table-header">Aplicação</th></tr></thead><tbody><tr id="4394d0d3-9c80-81cc-94b1-fbbe35ef9d1f" dir="ltr"><td id="?@f&lt;" class=""><code>space.1</code> a <code>space.8</code></td><td id="f`E~" class="">4, 8, 12, 16, 20, 24, 32, 40 px</td><td id="QQnw" class="">Escala baseada em múltiplos de 4.</td></tr><tr id="4394d0d3-9c80-8127-a69d-eb9b505f21f8" dir="ltr"><td id="?@f&lt;" class=""><code>radius.control</code></td><td id="f`E~" class="">4 px</td><td id="QQnw" class="">Campos e botões.</td></tr><tr id="4394d0d3-9c80-8107-b0a4-d9728018dca2" dir="ltr"><td id="?@f&lt;" class=""><code>radius.card</code></td><td id="f`E~" class="">8 px</td><td id="QQnw" class="">Cards e agrupamentos.</td></tr><tr id="4394d0d3-9c80-8145-8dfa-fbb485629129" dir="ltr"><td id="?@f&lt;" class=""><code>radius.panel</code></td><td id="f`E~" class="">12 px</td><td id="QQnw" class="">Painéis principais.</td></tr><tr id="4394d0d3-9c80-813e-a6f6-f9672a5d2f2a" dir="ltr"><td id="?@f&lt;" class=""><code>border.default</code></td><td id="f`E~" class="">1 px</td><td id="QQnw" class="">Divisórias e contornos.</td></tr><tr id="4394d0d3-9c80-811d-8982-c5c607806513" dir="ltr"><td id="?@f&lt;" class=""><code>focus.ring</code></td><td id="f`E~" class="">2 px, offset 2 px</td><td id="QQnw" class="">Foco visível, usando a cor da marca.</td></tr></tbody></table><p id="4394d0d3-9c80-8143-8ff1-c293a5e76715" class="" dir="auto">A demonstração usa painéis com borda e pouca elevação. Priorizar separação por espaçamento, superfície e borda; sombras devem ser excepcionais.</p><h2 id="4394d0d3-9c80-8145-828e-fef0ef744bca" class="" dir="auto">2. Componentes e padrões</h2><table id="4394d0d3-9c80-81b4-aa8f-e4535af9e11e" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-810c-8d26-db2349a699ad" dir="ltr"><th id="eUOs" class="simple-table-header-color simple-table-header">Componente</th><th id="qfxh" class="simple-table-header-color simple-table-header">Variantes / comportamento</th><th id="WfIv" class="simple-table-header-color simple-table-header">Aplicação no fluxo</th></tr></thead><tbody><tr id="4394d0d3-9c80-813f-b9e2-e1270eaa7518" dir="ltr"><td id="eUOs" class="">Navegação lateral</td><td id="qfxh" class="">Padrão, hover, selecionado, foco</td><td id="WfIv" class="">Acesso às áreas do produto; manter Catálogo identificável.</td></tr><tr id="4394d0d3-9c80-81a7-8530-e2558e8f0656" dir="ltr"><td id="eUOs" class="">Cabeçalho de página</td><td id="qfxh" class="">Título, descrição, ações</td><td id="WfIv" class="">Visão geral e contexto da tabela.</td></tr><tr id="4394d0d3-9c80-81ef-89d8-fa7eef82a62b" dir="ltr"><td id="eUOs" class="">Breadcrumb / contexto</td><td id="qfxh" class="">Caminho e item atual</td><td id="WfIv" class="">Orientar a localização sem reproduzir níveis desnecessários.</td></tr><tr id="4394d0d3-9c80-81eb-a7d6-ebc9fb0073f5" dir="ltr"><td id="eUOs" class="">Campo de busca</td><td id="qfxh" class="">Vazio, preenchido, foco, sem resultados</td><td id="WfIv" class="">Encontrar tabelas e colunas.</td></tr><tr id="4394d0d3-9c80-810d-a8d2-c1a80b4cfd52" dir="ltr"><td id="eUOs" class="">Filtro / segmento</td><td id="qfxh" class="">Padrão, selecionado, desabilitado</td><td id="WfIv" class="">Filtrar pendências e estado de contexto.</td></tr><tr id="4394d0d3-9c80-817c-b873-c52857d932cc" dir="ltr"><td id="eUOs" class="">Tabela de dados</td><td id="qfxh" class="">Cabeçalho, linha, seleção, ordenação, conteúdo truncado</td><td id="WfIv" class="">Revisão da tabela e exploração dos campos.</td></tr><tr id="4394d0d3-9c80-8113-b9e0-f085101fa346" dir="ltr"><td id="eUOs" class="">Badge de status</td><td id="qfxh" class="">Pendente, revisado, rejeitado, atenção, erro</td><td id="WfIv" class="">Exibir estado sem depender só da cor.</td></tr><tr id="4394d0d3-9c80-8132-a9d0-ed0830460895" dir="ltr"><td id="eUOs" class="">Badge de IA</td><td id="qfxh" class="">Sugestão da IA / não confirmada</td><td id="WfIv" class="">Distinguir conteúdo sugerido de metadado validado.</td></tr><tr id="4394d0d3-9c80-8150-96b9-de9aa42cc6aa" dir="ltr"><td id="eUOs" class="">Card de resumo</td><td id="qfxh" class="">Métrica, rótulo, apoio contextual</td><td id="WfIv" class="">Visão geral do catálogo.</td></tr><tr id="4394d0d3-9c80-81a9-a5f3-c899bb4ef13d" dir="ltr"><td id="eUOs" class="">Painel de sugestão</td><td id="qfxh" class="">Texto sugerido, origem IA, evidências e divergências</td><td id="WfIv" class="">Detalhe da coluna.</td></tr><tr id="4394d0d3-9c80-8145-aea9-d6fd3008896e" dir="ltr"><td id="eUOs" class="">Evidência</td><td id="qfxh" class="">Tipo, valor observado, amostra/contagem, interpretação</td><td id="WfIv" class="">Tornar verificável a sugestão da IA.</td></tr><tr id="4394d0d3-9c80-8106-b5e2-fd27dafbbd27" dir="ltr"><td id="eUOs" class="">Botões</td><td id="qfxh" class="">Primário, secundário, texto; destrutivo quando necessário</td><td id="WfIv" class="">Ações de revisão e governança.</td></tr><tr id="4394d0d3-9c80-811f-9b39-c79c34f3e8d7" dir="ltr"><td id="eUOs" class="">Modal de confirmação</td><td id="qfxh" class="">Resumo do escopo, consequência, cancelar e confirmar</td><td id="WfIv" class="">Ações em lote e alterações de governança.</td></tr><tr id="4394d0d3-9c80-814f-8f65-fe09ba558ede" dir="ltr"><td id="eUOs" class="">Toast / feedback</td><td id="qfxh" class="">Sucesso, aviso, erro</td><td id="WfIv" class="">Retorno após uma ação, sem substituir status persistente.</td></tr><tr id="4394d0d3-9c80-81c8-b5cf-f84dbed117ac" dir="ltr"><td id="eUOs" class="">Switch / controle</td><td id="qfxh" class="">Ligado, desligado, desabilitado</td><td id="WfIv" class="">Configurações de contexto e permissões.</td></tr></tbody></table><h3 id="4394d0d3-9c80-81c5-abcd-e5cd23e8d121" class="" dir="auto">Padrão de revisão assistida</h3><p id="4394d0d3-9c80-81a5-bf04-fdcc74406937" class="" dir="auto">O painel de sugestão deve seguir sempre a mesma hierarquia:</p><ol type="1" id="4394d0d3-9c80-8105-b677-c13380880695" class="numbered-list" start="1" dir="auto"><li>Identificação explícita de que o conteúdo é uma sugestão da IA e ainda não foi confirmado.</li></ol><ol type="1" id="4394d0d3-9c80-8188-90a1-ca54eaa448ef" class="numbered-list" start="2" dir="auto"><li>Descrição sugerida, sem misturá-la à descrição validada.</li></ol><ol type="1" id="4394d0d3-9c80-816e-bb18-ef6a361db37b" class="numbered-list" start="3" dir="auto"><li>Evidências observadas nos dados, com quantidade, proporção ou amostra quando disponível.</li></ol><ol type="1" id="4394d0d3-9c80-8168-894d-dfa7c45b400e" class="numbered-list" start="4" dir="auto"><li>Divergência ou limitação identificada, em linguagem direta.</li></ol><ol type="1" id="4394d0d3-9c80-81f9-9801-de0258600c53" class="numbered-list" start="5" dir="auto"><li>Ações <strong>Aceitar</strong>, <strong>Editar</strong> e <strong>Rejeitar</strong>, com estado resultante visível.</li></ol><p id="4394d0d3-9c80-812c-bc96-f4163539308f" class="" dir="auto">No caso <code>city</code>, a evidência deve deixar claro que o campo está ausente na maior parte dos registros sintéticos. Não exibir a afirmação da IA como fato validado.</p><h3 id="4394d0d3-9c80-8150-80e6-d847769e217b" class="" dir="auto">Padrão de governança</h3><p id="4394d0d3-9c80-8129-86f1-dede6d5208ba" class="" dir="auto">Manter três grupos independentes e nomeados:</p><ul id="4394d0d3-9c80-8115-bfb2-db37b78d63fc" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Classificação de dados:</strong> PII e demais classificações.</li></ul><ul id="4394d0d3-9c80-81cc-a0f5-e35904b419ff" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Contexto para IA:</strong> inclusão ou exclusão de tabelas/colunas do contexto.</li></ul><ul id="4394d0d3-9c80-81e5-a0ab-d4b02755ee82" class="bulleted-list" dir="auto"><li style="list-style-type:disc"><strong>Permissões:</strong> pessoas, grupos e escopo de acesso.</li></ul><p id="4394d0d3-9c80-812d-9929-c7949bfe4b7b" class="" dir="auto">A chave primária deve ter indicador estrutural próprio. Não reutilizar o indicador de PII ou o selo de IA para representá-la.</p><h2 id="4394d0d3-9c80-8151-99dd-e59641da3c60" class="" dir="auto">3. Estados e feedback</h2><table id="4394d0d3-9c80-81e3-bfb8-d5416b8e4518" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-81fe-b2db-f596a58eb81a" dir="ltr"><th id="X]]i" class="simple-table-header-color simple-table-header">Estado</th><th id="SGj{" class="simple-table-header-color simple-table-header">Apresentação</th><th id="_Jy_" class="simple-table-header-color simple-table-header">Regra</th></tr></thead><tbody><tr id="4394d0d3-9c80-8163-b3ae-fe1aa54d1763" dir="ltr"><td id="X]]i" class="">Padrão</td><td id="SGj{" class="">Superfície neutra e texto principal</td><td id="_Jy_" class="">Estado inicial sem destaque desnecessário.</td></tr><tr id="4394d0d3-9c80-815c-a429-e37d5d09db6e" dir="ltr"><td id="X]]i" class="">Hover</td><td id="SGj{" class="">Fundo neutro sutil</td><td id="_Jy_" class="">Não alterar o significado do conteúdo.</td></tr><tr id="4394d0d3-9c80-8198-a3db-e897136ad2ee" dir="ltr"><td id="X]]i" class="">Foco</td><td id="SGj{" class="">Contorno de 2 px com offset</td><td id="_Jy_" class="">Sempre visível na navegação por teclado.</td></tr><tr id="4394d0d3-9c80-81a8-86eb-c2b29a724dc6" dir="ltr"><td id="X]]i" class="">Selecionado / ativo</td><td id="SGj{" class="">Azul e indicador visual persistente</td><td id="_Jy_" class="">Não depender apenas da cor; usar ícone, texto ou forma.</td></tr><tr id="4394d0d3-9c80-813c-b8ba-ecf577c6a0c0" dir="ltr"><td id="X]]i" class="">Desabilitado</td><td id="SGj{" class="">Contraste reduzido e ação indisponível</td><td id="_Jy_" class="">Não usar opacidade como única explicação quando o motivo for relevante.</td></tr><tr id="4394d0d3-9c80-8177-a2e3-e032a686beaf" dir="ltr"><td id="X]]i" class="">Pendente</td><td id="SGj{" class="">Badge textual “Pendente”</td><td id="_Jy_" class="">Indica que requer revisão humana.</td></tr><tr id="4394d0d3-9c80-81d0-8067-f6805a88e0c0" dir="ltr"><td id="X]]i" class="">Revisado</td><td id="SGj{" class="">Badge textual “Revisado”</td><td id="_Jy_" class="">Indica decisão registrada, não necessariamente aprovação da IA.</td></tr><tr id="4394d0d3-9c80-81aa-b5c2-c2c2e77563c2" dir="ltr"><td id="X]]i" class="">Divergência</td><td id="SGj{" class="">Estado de atenção com descrição</td><td id="_Jy_" class="">Explicar o que não corresponde aos dados.</td></tr><tr id="4394d0d3-9c80-8101-8ea4-c80515126a7b" dir="ltr"><td id="X]]i" class="">Sucesso</td><td id="SGj{" class="">Feedback positivo e status atualizado</td><td id="_Jy_" class="">Toast pode complementar, mas não ser o único registro.</td></tr><tr id="4394d0d3-9c80-8128-a4c0-c1ecdfaf4ee7" dir="ltr"><td id="X]]i" class="">Erro</td><td id="SGj{" class="">Mensagem próxima ao elemento e possibilidade de recuperação</td><td id="_Jy_" class="">Explicar o problema e o próximo passo quando possível.</td></tr><tr id="4394d0d3-9c80-8175-adb2-d1db2159977a" dir="ltr"><td id="X]]i" class="">Sem dados</td><td id="SGj{" class="">Estado vazio explícito</td><td id="_Jy_" class="">Não confundir com erro ou valor nulo.</td></tr><tr id="4394d0d3-9c80-817b-926a-e835d6d54ea0" dir="ltr"><td id="X]]i" class="">Indisponível</td><td id="SGj{" class="">Estado próprio com contexto</td><td id="_Jy_" class="">Não inferir ausência de dados nem conclusão da IA.</td></tr></tbody></table><h2 id="4394d0d3-9c80-8130-9ac8-d9715abaf6ba" class="" dir="auto">4. Acessibilidade e responsividade</h2><ul id="4394d0d3-9c80-8145-86d0-d4b7e8ed9264" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Garantir contraste legível entre texto, fundo, bordas e estados; validar os pares de cores finais antes da entrega.</li></ul><ul id="4394d0d3-9c80-81cb-84c1-c43ce980a044" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Todas as ações devem ser acessíveis por teclado, com ordem de foco coerente e foco visível.</li></ul><ul id="4394d0d3-9c80-81d6-8703-dcfacb2d1459" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Usar rótulos textuais junto a ícones em ações críticas; ícones isolados precisam de nome acessível.</li></ul><ul id="4394d0d3-9c80-8137-a251-e87e8de51f20" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Não comunicar Pendente, Revisado, PII, chave primária, erro ou sucesso apenas por cor.</li></ul><ul id="4394d0d3-9c80-81a2-b467-e26459bb68ab" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Associar mensagens de erro aos campos correspondentes e manter instruções claras.</li></ul><ul id="4394d0d3-9c80-8118-b0f8-ec66e8340725" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Em tabelas, preservar cabeçalhos e relação entre coluna e valor; permitir rolagem horizontal em telas estreitas sem ocultar ações essenciais.</li></ul><ul id="4394d0d3-9c80-8151-a056-fba66f15716e" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Em telas menores, priorizar conteúdo e ações da tarefa atual; navegação secundária pode ser recolhida, mas o contexto atual deve permanecer identificável.</li></ul><ul id="4394d0d3-9c80-816a-936c-caae145809e9" class="bulleted-list" dir="auto"><li style="list-style-type:disc">Áreas interativas devem ter dimensão confortável para toque; validar alvos de toque no protótipo responsivo.</li></ul><h2 id="4394d0d3-9c80-8178-903d-df0cbc170244" class="" dir="auto">5. Aplicação nas quatro telas</h2><table id="4394d0d3-9c80-816f-b184-f4fff61f98bc" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-8133-b3ca-cea3a7d58f5f" dir="ltr"><th id="sz?|" class="simple-table-header-color simple-table-header">Tela</th><th id="oE[B" class="simple-table-header-color simple-table-header">Componentes prioritários</th><th id="jjYO" class="simple-table-header-color simple-table-header">Ênfase visual</th></tr></thead><tbody><tr id="4394d0d3-9c80-81d5-b0e7-e7525f06a225" dir="ltr"><td id="sz?|" class="">Visão geral do catálogo</td><td id="oE[B" class="">Cabeçalho, cards de resumo, filtros, lista/tabela de pendências, badges</td><td id="jjYO" class="">O que precisa de atenção e por onde começar.</td></tr><tr id="4394d0d3-9c80-8136-bcd1-dd03d7c58314" dir="ltr"><td id="sz?|" class="">Revisão da tabela</td><td id="oE[B" class="">Breadcrumb, cabeçalho da tabela, busca, filtros, tabela de colunas, seleção em lote</td><td id="jjYO" class="">Campos pendentes e estado de revisão.</td></tr><tr id="4394d0d3-9c80-81be-9e9d-ebe5e3c95433" dir="ltr"><td id="sz?|" class="">Detalhe da coluna</td><td id="oE[B" class="">Identificação técnica, painel de sugestão, evidências, divergência, ações</td><td id="jjYO" class="">Comparação entre sugestão e dado observado.</td></tr><tr id="4394d0d3-9c80-81a2-af04-c8b75bceb31e" dir="ltr"><td id="sz?|" class="">Governança e confirmação</td><td id="oE[B" class="">Grupos de configuração, controles, resumo de alterações, modal</td><td id="jjYO" class="">Separação de decisões e confirmação consciente.</td></tr></tbody></table><h2 id="4394d0d3-9c80-81fe-aba4-ed5822de3e5b" class="" dir="auto">6. Decisões e justificativas</h2><table id="4394d0d3-9c80-8143-a3ff-d342ea90ce50" class="simple-table" dir="ltr"><thead class="simple-table-header"><tr id="4394d0d3-9c80-813c-964b-fd5af0a94246" dir="ltr"><th id="H@}&lt;" class="simple-table-header-color simple-table-header">Decisão</th><th id="^pzw" class="simple-table-header-color simple-table-header">Justificativa</th></tr></thead><tbody><tr id="4394d0d3-9c80-8198-9a41-c94e2b44ecc8" dir="ltr"><td id="H@}&lt;" class="">Preservar a paleta neutra e o azul da demonstração</td><td id="^pzw" class="">Mantém reconhecimento da Strattum e reduz ruptura visual.</td></tr><tr id="4394d0d3-9c80-817c-9baf-ec848f2d4ec9" dir="ltr"><td id="H@}&lt;" class="">Reservar violeta para conteúdo da IA</td><td id="^pzw" class="">Diferencia sugestão automatizada de informação validada pelo usuário.</td></tr><tr id="4394d0d3-9c80-81ff-b262-d784a53d1713" dir="ltr"><td id="H@}&lt;" class="">Usar escala tipográfica compacta com hierarquia explícita</td><td id="^pzw" class="">Atende à densidade de um catálogo técnico sem perder escaneabilidade.</td></tr><tr id="4394d0d3-9c80-81ff-8404-f7625adb74ea" dir="ltr"><td id="H@}&lt;" class="">Preferir bordas e espaçamento a sombras</td><td id="^pzw" class="">Mantém a interface leve e consistente com a demonstração.</td></tr><tr id="4394d0d3-9c80-81c9-96c2-d4f37f30f308" dir="ltr"><td id="H@}&lt;" class="">Padronizar badges e estados textuais</td><td id="^pzw" class="">Facilita leitura rápida e evita significado dependente de cor.</td></tr><tr id="4394d0d3-9c80-8123-9c7f-dd6d6a8cc92d" dir="ltr"><td id="H@}&lt;" class="">Padronizar evidência junto à sugestão</td><td id="^pzw" class="">Apoia decisões verificáveis e reduz risco de aceitar afirmações incorretas.</td></tr><tr id="4394d0d3-9c80-81f4-af47-cae3d13ab702" dir="ltr"><td id="H@}&lt;" class="">Separar grupos de governança</td><td id="^pzw" class="">Evita misturar classificação, contexto da IA e controle de acesso.</td></tr></tbody></table><h2 id="4394d0d3-9c80-814a-8c87-d928bfcb8097" class="" dir="auto">7. Escopo de implementação</h2><p id="4394d0d3-9c80-8126-b205-cf48afb609fc" class="" dir="auto"><strong>Definido nesta etapa:</strong> direção visual, tokens iniciais, especificação dos componentes, variantes, estados e regras de acessibilidade para o fluxo prioritário.</p><p id="4394d0d3-9c80-81bc-8c2e-fe9616b970b8" class="" dir="auto"><strong>Ainda precisa ser validado na implementação:</strong> contraste dos tokens propostos, comportamento em larguras reais, dimensões de toque, consistência entre componentes e fidelidade visual final. Esta documentação não afirma que uma biblioteca de componentes já foi implementada em código ou publicada no Figma.</p><h2 id="4394d0d3-9c80-8109-946a-e95ee48cc54a" class="" dir="auto">Entregáveis</h2><ul id="4394d0d3-9c80-817c-9da0-d68917abe534" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Tokens iniciais de cor, tipografia, espaçamento e forma documentados.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-81c1-bbda-f8ce2c02d49e" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Componentes e padrões necessários ao fluxo especificados.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-81d0-85ad-e40f0f1388d7" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Estados e variantes principais definidos.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-8155-8028-d490a20c9235" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Regras de acessibilidade e responsividade registradas.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-81a7-b7f5-e43d1b81f06d" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-off" disabled=""/> <span class="to-do-children-unchecked">Componentes implementados e validados nas quatro telas.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-811f-a7a3-ca40053d22b1" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-off" disabled=""/> <span class="to-do-children-unchecked">Contraste e comportamento responsivo verificados em protótipo/implementação.</span><div class="indented"></div></li></ul><h2 id="4394d0d3-9c80-81df-92ae-dfb6f036f932" class="" dir="auto">Critérios de conclusão</h2><ul id="4394d0d3-9c80-813b-b4cc-f15c88e46c7c" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Componentes cobrem conceitualmente os fluxos propostos.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-8175-a941-f93bc1737b59" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Estados e variantes estão definidos.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-815d-a30f-ea5b37a67ef8" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-on" disabled="" checked=""/> <span class="to-do-children-checked">Consistência e acessibilidade foram consideradas.</span><div class="indented"></div></li></ul><ul id="4394d0d3-9c80-81fb-a291-f0b92f6ff50f" class="to-do-list" dir="auto"><li><input type="checkbox" class="checkbox checkbox-off" disabled=""/> <span class="to-do-children-unchecked">Padrões foram aplicados e testados na implementação.</span><div class="indented"></div></li></ul></div></article><span class="sans" style="font-size:14px;padding-top:2em"></span></body></html>

@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f9f8f6;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f2ee;
+  --border-default: #e7e3dc;
+  --border-strong: #d5cfc4;
+  --text-primary: #1c1b19;
+  --text-secondary: #6b6863;
+  --brand: #303ad4;
+  --brand-subtle: #f0f0fb;
+  --brand-border: #d4d6f7;
+  --ai: #7228d5;
+  --ai-subtle: #f5f3ff;
+  --ai-border: #e4d8fd;
+  --hover-neutral: #f2f1ee;
+  --info-subtle: #ecf4ff;
+  --info-text: #2146bd;
+  --success: #15803d;
+  --success-subtle: #e9f4ec;
+  --success-border: #b7dfc4;
+  --warning: #a16207;
+  --warning-subtle: #fef9c3;
+  --warning-border: #fde047;
+  --danger: #b42318;
+  --danger-subtle: #fef2f2;
+  --danger-border: #fecaca;
+  --sidebar-width: 296px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font: 14px/22px "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: "Plus Jakarta Sans", "Public Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.font-mono-code {
+  font-family: "JetBrains Mono", Menlo, ui-monospace, SFMono-Regular, Monaco, Consolas, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #dcd6cc transparent;
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #dfd9cf;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lineage-link-in {
+  position: relative;
+}
+.lineage-link-in::before {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 8px;
+  top: calc(50% - 4px);
+  left: -44px;
+  background: #97938f;
+  clip-path: polygon(0 44%, 84% 44%, 84% 0, 100% 50%, 84% 100%, 84% 56%, 0 56%);
+}
+
+.lineage-link-out {
+  position: relative;
+}
+.lineage-link-out::after {
+  content: "";
+  position: absolute;
+  width: 44px;
+  height: 8px;
+  top: calc(50% - 4px);
+  left: 100%;
+  background: #97938f;
+  clip-path: polygon(0 44%, 84% 44%, 84% 0, 100% 50%, 84% 100%, 84% 56%, 0 56%);
+}
+
+@media (max-width: 768px) {
+  .lineage-link-in::before,
+  .lineage-link-out::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

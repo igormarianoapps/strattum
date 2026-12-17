@@ -1,0 +1,6 @@
+{
+  "name": "Strattum · Catálogo de Dados",
+  "description": "Explore e gerencie os metadados de suas tabelas e fontes de dados.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
